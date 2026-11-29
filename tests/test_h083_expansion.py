@@ -150,3 +150,21 @@ def test_prior_history_never_uses_current_session_to_admit_or_remove_retained():
     _, leads = E.discover(feed(),events(),listings(),NOW,SESSION)
     assert E.prior_history(leads,prices,SESSION).ticker.tolist() == ["NEW"]
     assert set(E.prior_history(leads,prices,SESSION,["GOOD"]).ticker) == {"NEW","GOOD"}
+
+def test_new_disclosure_history_acquired_before_membership_and_never_uses_today():
+    import pandas_market_calendars as mcal
+    days=mcal.get_calendar("NYSE").schedule(start_date="2025-10-01",end_date="2026-11-25").index[-200:]
+    prices=pd.DataFrame({"ticker":"SPY","date":days,"close":100.})
+    _,leads=E.discover(feed(),events(),listings(),NOW,SESSION)
+    ready=E.prior_history(leads,prices,SESSION)
+    assert ready.empty
+    def native(index):
+        return pd.DataFrame({"Open":100.,"High":101.,"Low":99.,"Close":100.,"Volume":1000.},index=index)
+    def loader(symbols,period):
+        assert period=="3y"
+        assert set(symbols)=={"NEW","GOOD"}
+        return {"NEW":native(days),"GOOD":native(days[1:].append(pd.DatetimeIndex([SESSION])))},[]
+    admitted,audit=E.recover_prior_history(leads,prices,SESSION,[],ready,5,0,loader)
+    assert admitted.ticker.tolist()==["NEW"]
+    assert audit["attempted"]==2 and audit["recovered"]==1
+    assert len(prices)==200
