@@ -1,13 +1,13 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-11-28T15:40:56.490243+00:00",
+  "observed_at": "2026-11-29T15:43:12.767631+00:00",
   "metrics": {
-    "repository_bytes": 59840512,
+    "repository_bytes": 79977472,
     "cache_bytes": 524617678,
-    "artifact_bytes": 53811,
-    "artifact_count": 16,
-    "release_count": 4,
-    "release_asset_bytes": 147949888
+    "artifact_bytes": 58629,
+    "artifact_count": 17,
+    "release_count": 5,
+    "release_asset_bytes": 185012143
   },
   "alerts": [],
   "errors": [],
@@ -40,13 +40,13 @@
     {
       "branch": "data",
       "path": "prices.parquet",
-      "bytes": 37061727,
-      "sha": "2491cadea5c606e6919367b7109e03bf63b2ea1d",
+      "bytes": 37068893,
+      "sha": "87eac566cbec6935e57566c4b6e8d44537a5acd6",
       "backup_verified": true,
-      "backup_tag": "source-blob-2491cadea5c606e6919367b7109e03bf63b2ea1d"
+      "backup_tag": "source-blob-87eac566cbec6935e57566c4b6e8d44537a5acd6"
     }
   ],
   "large_file_warning_bytes": 52428800,
-  "default_branch_commit_age_days": 0,
+  "default_branch_commit_age_days": 1,
   "status": "ok"
 }
