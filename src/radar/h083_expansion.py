@@ -164,6 +164,44 @@ def prior_history(leads, prices, session, previous_members=()):
     return leads[leads.ticker.isin(ready)].copy()
 
 
+PRIOR_PROBE_LIMIT=24
+
+def recover_prior_history(leads,prices,session,retained,ready,free_slots,recovery_round,loader=None):
+    """Research-only, bounded whole-history acquisition for new event leads.
+
+    Previous implementation only admitted cached histories from the core store,
+    which may never contain a ticker discovered outside the core universe.
+    The admission check still sees strictly prior sessions, never today's bar.
+    """
+    waiting=leads.loc[~leads.ticker.isin(ready.ticker),"ticker"].tolist()
+    audit={"attempted":0,"recovered":0,"errors":[]}
+    if not waiting or free_slots<=len(ready):
+        return ready,audit
+    count=min(PRIOR_PROBE_LIMIT,price_resilience.BATCH_SIZE,len(waiting))
+    offset=(recovery_round*count)%len(waiting)
+    selected=(waiting[offset:]+waiting[:offset])[:count]
+    audit["attempted"]=len(selected)
+    target=pd.Timestamp(session).normalize()
+    load=loader or price_resilience._yahoo
+    try:
+        raw,issues=load(selected,"3y")
+    except Exception as exc:
+        audit["errors"]=[type(exc).__name__]
+        return ready,audit
+    audit["errors"]=[str(e)[:120] for e in issues][:8]
+    pieces=[prices.loc[prices.ticker.isin(["SPY",*ready.ticker]),["ticker","date","close"]]]
+    for ticker in selected:
+        if ticker not in raw:continue
+        bars=price_resilience.normalize(raw[ticker])
+        if bars.empty:continue
+        close=bars.loc[bars.index<target,"Close"].dropna()
+        if close.empty:continue
+        pieces.append(pd.DataFrame({"ticker":ticker,"date":close.index,"close":close.to_numpy()}))
+    admitted=prior_history(leads,pd.concat(pieces,ignore_index=True),target,retained)
+    audit["recovered"]=int(len(admitted)-len(ready))
+    return admitted,audit
+
+
 def _capacity(value):
     return value if type(value) is int and START_LIMIT <= value <= MAX_LIMIT and (value - START_LIMIT) % STEP == 0 else START_LIMIT
 
@@ -245,6 +283,7 @@ def run(now=None):
     watch = pd.DataFrame(columns=W.CANDIDATE_COLS)
     exclusions = pd.DataFrame(columns=W.EXCLUSION_COLS)
     count, limit, backlog, discovered, history_waiting = 0, START_LIMIT, 0, 0, 0
+    prior_probe={"attempted":0,"recovered":0,"errors":[]}
     status = _blocked(now, session, "EXPANSION_NOT_RUN")
     try:
         prior = store.load_json(TABLE + "_status")
@@ -278,6 +317,10 @@ def run(now=None):
                 prices = (pd.read_parquet(source / "prices.parquet") if (source / "prices.parquet").exists()
                           else pd.read_csv(source / "prices.csv.gz", low_memory=False))
                 ready = prior_history(leads, prices, target, retained)
+                recovery_round=prior.get("recovery_round",0)
+                recovery_round=recovery_round if type(recovery_round) is int and recovery_round>=0 else 0
+                ready,prior_probe=recover_prior_history(leads,prices,target,retained,ready,
+                                                        max(0,limit-count),recovery_round)
                 history_waiting = discovered - len(ready)
                 members = ready.head(max(0, limit - count)).copy()
                 backlog = len(ready) - len(members)
@@ -306,7 +349,7 @@ def run(now=None):
         "source_commit_sha": os.environ.get("RADAR_EXPANSION_SOURCE_SHA", ""),
         "decision": "WATCH_ONLY_NO_TRADE", "paper_approved": False,
         "discovered_tickers": discovered, "pending_capacity": backlog,
-        "pending_prior_history": history_waiting, "initial_target_total": TARGET_LIMIT,
+        "pending_prior_history": history_waiting, "prior_history_probe":prior_probe, "initial_target_total": TARGET_LIMIT,
         "maximum_target_total": MAX_LIMIT,
         "total_screened_tickers": count + int(status["eligible_tickers"]),
         "core_coverage_not_modified": True, "retained_members": retained_members[:MAX_LIMIT],
