@@ -168,3 +168,13 @@ def test_new_disclosure_history_acquired_before_membership_and_never_uses_today(
     assert admitted.ticker.tolist()==["NEW"]
     assert audit["attempted"]==2 and audit["recovered"]==1
     assert len(prices)==200
+
+
+def test_expansion_late_real_observation_before_next_open_only():
+    # Friday after close and Monday pre-open can observe Friday; no replay
+    # once Monday's actual NYSE open has occurred.
+    assert E.expansion_session(datetime(2026,11,30,7,51,tzinfo=timezone.utc))==SESSION
+    assert E.expansion_session(datetime(2026,11,30,14,29,tzinfo=timezone.utc))==SESSION
+    assert E.expansion_session(datetime(2026,11,30,14,30,tzinfo=timezone.utc)) is None
+    assert E.expansion_session(datetime(2026,11,30,21,30,tzinfo=timezone.utc)) is None
+    assert E.expansion_session(datetime(2026,11,30,22,tzinfo=timezone.utc))==pd.Timestamp("2026-11-30")
