@@ -277,11 +277,28 @@ def _blocked(now, session, reason, core_count=0, total_limit=START_LIMIT, eligib
             "reason": reason, "core_eligible_tickers": core_count, "total_limit": total_limit}
 
 
+def expansion_session(now):
+    """Accept late actual acquisition only until the next NYSE open."""
+    import pandas_market_calendars as mcal
+    target=W.completed_nyse_session(now)
+    if target is None:
+        return None
+    clock=pd.Timestamp(now).tz_convert("UTC")
+    local_day=clock.tz_convert("America/New_York").date()
+    if target.date()==local_day:
+        return target
+    schedule=mcal.get_calendar("NYSE").schedule(
+        start_date=target+pd.Timedelta(days=1),end_date=local_day)
+    if not schedule.empty and bool((schedule.market_open<=clock).any()):
+        return None
+    return target
+
+
 def run(now=None):
     now = now or datetime.now(timezone.utc)
-    target = W.completed_nyse_session(now, current_only=True)
+    target = expansion_session(now)
     if target is None:
-        print("[H083 expansion] no completed current session; skip")
+        print("[H083 expansion] no completed session before next market open; skip")
         return
     session = str(target.date())
     prior = {}
@@ -333,7 +350,7 @@ def run(now=None):
                 ready_tickers=set(ready.ticker)
                 for ticker in leads.ticker:
                     k=str(ticker)
-                    rec=coverage_registry.setdefault(k,{"first_seen":session})
+                    rec=coverage_registry.setdefault(k,{"first_seen":pd.Timestamp(now).isoformat()})
                     rec.update(last_discovered=session,status="WAITING_PRIOR_HISTORY" if ticker not in ready_tickers else "WAITING_CAPACITY")
                 members = select_rotation(ready,limit-count,coverage_registry)
                 backlog = len(ready) - len(members)
