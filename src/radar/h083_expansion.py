@@ -206,6 +206,12 @@ def _capacity(value):
     return value if type(value) is int and START_LIMIT <= value <= MAX_LIMIT and (value - START_LIMIT) % STEP == 0 else START_LIMIT
 
 
+def select_rotation(ready,free_slots,coverage):
+    """Oldest attempted member first; new arrivals cannot starve the rest."""
+    order=sorted(range(len(ready)),key=lambda i:(coverage.get(str(ready.iloc[i].ticker),{}).get("last_attempt",""),i))
+    return ready.iloc[order[:max(0,free_slots)]].copy()
+
+
 def capacity(prior, session):
     """Expand only between distinct sessions, never on same-session retries."""
     return _capacity(prior.get("total_limit") if prior.get("feature_asof") == session else prior.get("next_total_limit"))
@@ -279,6 +285,7 @@ def run(now=None):
         return
     session = str(target.date())
     prior = {}
+    coverage_registry={}
     members = pd.DataFrame(columns=MEMBER_COLS)
     watch = pd.DataFrame(columns=W.CANDIDATE_COLS)
     exclusions = pd.DataFrame(columns=W.EXCLUSION_COLS)
@@ -289,6 +296,7 @@ def run(now=None):
         prior = store.load_json(TABLE + "_status")
         if not isinstance(prior, dict):
             prior = {}
+        coverage_registry=dict(prior.get("coverage_registry",{}))
         limit = capacity(prior, session)
         if prior.get("feature_asof") == session and prior.get("ok") is True:
             print("[H083 expansion] healthy snapshot already published; no new price requests")
@@ -322,7 +330,12 @@ def run(now=None):
                 ready,prior_probe=recover_prior_history(leads,prices,target,retained,ready,
                                                         max(0,limit-count),recovery_round)
                 history_waiting = discovered - len(ready)
-                members = ready.head(max(0, limit - count)).copy()
+                ready_tickers=set(ready.ticker)
+                for ticker in leads.ticker:
+                    k=str(ticker)
+                    rec=coverage_registry.setdefault(k,{"first_seen":session})
+                    rec.update(last_discovered=session,status="WAITING_PRIOR_HISTORY" if ticker not in ready_tickers else "WAITING_CAPACITY")
+                members = select_rotation(ready,limit-count,coverage_registry)
                 backlog = len(ready) - len(members)
                 # Membership is fixed before requesting ANY current prices.
                 if members.empty:
@@ -332,6 +345,11 @@ def run(now=None):
                     bars, audit = fetch_prices(members.ticker.tolist(), target,
                         recovery_round=int(prior.get("recovery_round", 0)) % 10001)
                     watch, exclusions, status = W.evaluate_watch(members, bars, now, asof=target)
+                    # Circuit-breaker-unattempted names stay due (old priority).
+                    attempted=max(0,int(audit.get("primary_attempted",len(members)+1))-1)
+                    for ticker in members.ticker.tolist()[:attempted]:
+                        k=str(ticker); rec=coverage_registry[k]
+                        rec.update(last_attempt=session,status="PRICE_OBSERVED" if ticker in bars and target in bars[ticker].index else "WAITING_PRICE")
                     status["price_download"] = audit
                     status["core_eligible_tickers"] = count
                     status["total_limit"] = limit
@@ -358,6 +376,9 @@ def run(now=None):
         "evidence_kinds": {str(k): int(v) for k,v in members.evidence_kind.value_counts().items()},
         "limitation": "SEC mentions are disclosure leads, not awards. Current listings are not historical membership.",
     })
+    status["coverage_registry"]=coverage_registry
+    status["coverage_registered"]=len(coverage_registry)
+    status["coverage_never_attempted"]=sum(not v.get("last_attempt") for v in coverage_registry.values())
     status.update(progress(prior, status, backlog))
     store.write(TABLE + "_universe", members)
     store.write(TABLE + "_candidates", watch)

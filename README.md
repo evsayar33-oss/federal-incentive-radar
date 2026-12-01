@@ -367,3 +367,9 @@ veri kesintisinde yeni sorgular durur; Twelve Data kotası çekirdek
 Radar için korunur. H122 gözlemi genişleme ve ana araştırma kapsamını
 ayrı gösterir. İlk yayın piyasanın sonraki tamamlanan seansından sonra
 yapılır; eksik veri varsa aday listesi boş kalır.
+
+## Araştırma Kapsamı ve Kontrol Alanı
+
+- H083 genişleme `h083_expansion_status`: `coverage_registry`, `coverage_registered`, `coverage_never_attempted`, `pending_capacity`, `pending_prior_history`.
+- 500 eşzamanlı üst sınır yalnızca kaynak bütçesi. Uygun üyeler son fiyat denemelerine göre sırayla seçilir; hiç denenmeyen isimler önceliklidir. Eksik geçmiş ve eksik fiyat ayrı durum olarak kalır.
+- Core H083, gerçek yayın saatleri, likidite, fiyat yeterliliği, PAPER ve LIVE kapıları değişmez.
