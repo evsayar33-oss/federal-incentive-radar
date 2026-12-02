@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/research-coverage-continuity-20261201]
+    branches: [main, "fix/**"]
     paths: ["src/**", "app/**", "config/**", "tests/**", "requirements*.txt"]
   pull_request:
 

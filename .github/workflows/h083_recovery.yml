@@ -1,0 +1,38 @@
+name: H083 receipt-driven recovery
+on:
+  schedule:
+    - cron: '35 23 * * 1-5' # 18:35 EST / 19:35 EDT
+    - cron: '11 2 * * 2-6'  # 21:11 EST / 22:11 EDT, same NYSE day
+  workflow_run:
+    workflows: ['Radar — günde 3 kontrol', 'Repository Guardian (capacity and schedules)']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/radar/h083_recovery.py', '.github/workflows/h083_recovery.yml']
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: h083-recovery-watchdog
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-etl.txt
+      - run: python -m pip install -r requirements-etl.txt 'pandas_market_calendars>=4.4,<6'
+      - run: python -m radar.h083_recovery
+        env:
+          PYTHONPATH: src
+          GH_TOKEN: ${{ github.token }}
