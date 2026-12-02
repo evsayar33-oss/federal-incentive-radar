@@ -19,3 +19,13 @@ def test_recovery_only_same_real_session(monkeypatch):
     assert recovery_status(after_midnight, {}, False)[0] == "OUTSIDE_17_ET_AFTERCLOSE_SLOT"
     holiday = datetime(2026, 11, 26, 23, 35, tzinfo=timezone.utc)
     assert recovery_status(holiday, {}, False)[0] == "NYSE_CLOSED"
+
+
+def test_external_heartbeat_uses_trusted_main_and_same_receipt_gate():
+    from pathlib import Path
+    workflow = (Path(__file__).resolve().parents[1]/".github/workflows/h083_recovery.yml").read_text()
+    assert "branches: [main, ops-recovery]" in workflow
+    assert "ops/recovery-heartbeats/**" in workflow
+    assert "ref: main" in workflow
+    assert "- run: python -m radar.h083_recovery" in workflow
+    assert "actions: write" in workflow
