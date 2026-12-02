@@ -31,6 +31,8 @@ jobs:
       H083_TRIGGER_CRON: ${{ github.event.schedule }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - name: Start bounded resource telemetry
         continue-on-error: true
         run: python3 scripts/resource_probe.py start
