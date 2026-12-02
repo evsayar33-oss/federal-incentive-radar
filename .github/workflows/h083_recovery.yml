@@ -9,8 +9,9 @@ on:
     branches: [main]
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['src/radar/h083_recovery.py', '.github/workflows/h083_recovery.yml']
+    # Independent external monitor appends data-only heartbeat on ops-recovery.
+    branches: [main, ops-recovery]
+    paths: ['src/radar/h083_recovery.py', '.github/workflows/h083_recovery.yml', 'ops/recovery-heartbeats/**']
 permissions:
   contents: read
   actions: write
