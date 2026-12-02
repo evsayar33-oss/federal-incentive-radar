@@ -1,0 +1,5 @@
+{
+  "kind": "TRIGGER_DIAGNOSTIC",
+  "observed_at": "2026-12-02T10:12:38.597Z",
+  "note": "No production evidence; trusted main watchdog decides whether recovery is due."
+}
