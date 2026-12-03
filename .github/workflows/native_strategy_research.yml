@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Start bounded resource telemetry
         continue-on-error: true
         run: python3 scripts/resource_probe.py start
@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PIN='b5ca02a12d58730ac29b84badef8601b898540fe'
+          PIN='ff91e98054ff9979cba9797584c46c0f90d56b8f'
           LAB="$RUNNER_TEMP/quant-mesh-engine"
           git init -q "$LAB"
           git -C "$LAB" remote add origin https://github.com/evsayar33-oss/quant_superlab.git

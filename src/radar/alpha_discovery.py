@@ -421,6 +421,12 @@ def main(argv=None) -> int:
     trades.to_csv(output / "observations.csv", index=False)
     queue.to_csv(output / "preregistered_forward_queue.csv", index=False)
     (output / "diagnostics.json").write_text(json.dumps(diag, indent=2, ensure_ascii=False))
+    # Separate research lane: it never changes the five frozen hypotheses or H083.
+    from .native_event_grid import study
+    series, _ = prepare_prices(prices)
+    events, _ = prepare_events(feed, relationships, series["SPY"].index.max())
+    grid = study(events, series)
+    (output / "native_event_grid.json").write_text(json.dumps(grid, ensure_ascii=False, allow_nan=False))
     print("ALPHA_DISCOVERY_V1_REPORT_BEGIN")
     print(json.dumps({"diagnostics": diag, "hypotheses": json.loads(summary.to_json(orient="records"))},
                      allow_nan=False, ensure_ascii=False))
