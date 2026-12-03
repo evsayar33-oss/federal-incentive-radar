@@ -1,11 +1,10 @@
 name: H083 — NYSE after-close forward research and conditional paper plans
 
-# Run at 17:20 NY time; two UTC cron expressions for DST.
-# The Python guard skips the incorrect UTC slot, holidays and pre-close runs.
+# Schedule in exchange time, and independently validate the runner clock.
 on:
   schedule:
-    - cron: "20 21 * * 1-5"  # 17:20 EDT
-    - cron: "20 22 * * 1-5"  # 17:20 EST
+    - cron: "20 17 * * 1-5"
+      timezone: America/New_York
   workflow_dispatch:
 
 permissions:
@@ -27,7 +26,7 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RUN_LABEL: h083-forward
-      # Allows the runner to reject the DST-mismatched cron even if delayed.
+      # Reject unexpected schedules without weakening the actual NYSE close gate.
       H083_TRIGGER_CRON: ${{ github.event.schedule }}
     steps:
       - uses: actions/checkout@v5
@@ -49,11 +48,20 @@ jobs:
         run: bash .github/scripts/data_branch.sh setup
       - name: Refresh as-observed event/ticker feed
         run: python -m radar.event_feed
-      - name: Freeze prospective monthly decisions; capture fills; evaluate evidence; notify
+      - name: Freeze prospective decisions, capture fills and evaluate evidence
+        id: h083
         run: python -m radar.h083_forward
       - name: Publish audited research tables
         if: always()
         run: bash .github/scripts/data_branch.sh publish
+      - name: Verify the remote NYSE close receipt
+        if: ${{ success() && steps.h083.outputs.session != '' }}
+        env:
+          EXPECTED_SESSION: ${{ steps.h083.outputs.session }}
+        run: |
+          set -o pipefail
+          git fetch --depth=1 origin data
+          git show FETCH_HEAD:h083_forward_status.json | python -c 'import json, os, sys; r=json.load(sys.stdin); expected=os.environ["EXPECTED_SESSION"]; assert r.get("ok") is True and r.get("last_complete_nyse_session")==expected, "Missing current NYSE close receipt on data branch"; print("H083_REMOTE_RECEIPT", expected)'
       - name: Report runner capacity
         if: always()
         continue-on-error: true

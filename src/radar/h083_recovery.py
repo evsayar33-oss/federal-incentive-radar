@@ -41,6 +41,10 @@ def main():
     status, day = recovery_status(now, {}, False)
     if status != "RECOVERY_DUE":
         print(f"H083_RECOVERY {status} session={day}")
+        if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and status in (
+            "OUTSIDE_17_ET_AFTERCLOSE_SLOT", "WAIT_FOR_FINAL_OHLCV",
+        ):
+            raise SystemExit(75)
         return
     try:
         raw = api("/contents/h083_forward_status.json?ref=data")

@@ -88,12 +88,12 @@ def _active_session(now: datetime, today, schedule) -> tuple[bool,str]:
     if today not in schedule.index:
         return False,"NYSE_CLOSED"
     et=pd.Timestamp(now).tz_convert("America/New_York")
-    # The two DST UTC crons can BOTH launch in one day. Reject the cron
-    # that does not belong to the current NYSE date, even if GitHub delayed it.
+    # The local-time schedule is canonical. Old UTC triggers are retained
+    # only for correctly aligned runs queued during rollout.
     scheduled_cron = os.environ.get("H083_TRIGGER_CRON", "").strip()
     if scheduled_cron:
         expected = "20 21 * * 1-5" if et.dst() else "20 22 * * 1-5"
-        if scheduled_cron != expected:
+        if scheduled_cron not in ("20 17 * * 1-5", expected):
             return False,"WRONG_DST_CRON_SLOT"
     # GitHub can launch the CORRECT scheduled run hours late. A genuinely
     # observed same-session evening is still before the next NYSE open;
@@ -675,7 +675,16 @@ def run(now_utc: datetime | None = None) -> dict:
 
 if __name__=="__main__":
     try:
-        run()
+        result = run()
+        if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and result.get("skipped") in (
+            "OUTSIDE_17_ET_AFTERCLOSE_SLOT", "WAIT_FOR_FINAL_OHLCV", "WRONG_DST_CRON_SLOT",
+        ):
+            # Keep the audit and existing receipt; do not report a green close.
+            raise SystemExit(75)
+        output = os.environ.get("GITHUB_OUTPUT")
+        if output and result.get("ok") is True and result.get("last_complete_nyse_session"):
+            with open(output, "a", encoding="utf-8") as handle:
+                handle.write(f"session={result['last_complete_nyse_session']}\n")
     except Exception as exc:
         LOG.exception("H083 after-close job failed; no trade status promoted")
         try:
