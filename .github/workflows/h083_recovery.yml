@@ -1,8 +1,10 @@
 name: H083 receipt-driven recovery
 on:
   schedule:
-    - cron: '35 23 * * 1-5' # 18:35 EST / 19:35 EDT
-    - cron: '11 2 * * 2-6'  # 21:11 EST / 22:11 EDT, same NYSE day
+    - cron: '35 18 * * 1-5'
+      timezone: America/New_York
+    - cron: '11 21 * * 1-5'
+      timezone: America/New_York
   workflow_run:
     workflows: ['Radar — günde 3 kontrol', 'Repository Guardian (capacity and schedules)']
     types: [completed]

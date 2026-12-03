@@ -29,3 +29,22 @@ def test_external_heartbeat_uses_trusted_main_and_same_receipt_gate():
     assert "ref: main" in workflow
     assert "- run: python -m radar.h083_recovery" in workflow
     assert "actions: write" in workflow
+
+def test_local_schedule_uses_real_nyse_time_in_winter_and_summer(monkeypatch):
+    monkeypatch.setenv("H083_TRIGGER_CRON", "20 17 * * 1-5")
+    for day, utc in ((3, 22), (2, 21)):
+        month = 12 if utc == 22 else 6
+        early = datetime(2026, month, day, utc-5, 28, tzinfo=timezone.utc)
+        timely = datetime(2026, month, day, utc, 20, tzinfo=timezone.utc)
+        assert recovery_status(early, {}, False)[0] == "OUTSIDE_17_ET_AFTERCLOSE_SLOT"
+        assert recovery_status(timely, {}, False)[0] == "RECOVERY_DUE"
+
+def test_actions_exchange_timezone_and_remote_receipt_contract():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    forward = (root/".github/workflows/h083_forward.yml").read_text()
+    recovery = (root/".github/workflows/h083_recovery.yml").read_text()
+    assert forward.count("timezone: America/New_York") == 1
+    assert recovery.count("timezone: America/New_York") == 2
+    assert "steps.h083.outputs.session" in forward
+    assert "git show FETCH_HEAD:h083_forward_status.json" in forward
