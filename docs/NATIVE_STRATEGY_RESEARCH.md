@@ -39,3 +39,8 @@ Araştırma kodu `quant_superlab` kaynak commit'ine pinli:
 `b5ca02a12d58730ac29b84badef8601b898540fe`. Diğer repo API'larına veya özel kaynaklara yazma yetkisi yoktur.
 `Actions > Native data-first strategy research (NO ORDERS)` üzerinden
 `workflow_dispatch` ile manuel başlatılabilir; günlük cron best effort.
+
+
+## Ortak kapsam ve kaynak politikası
+
+`research_scope.json` içinde 8 boyutun yerel uygulama parmak izi bulunur. Kodun varlığı tamamlanmış deney veya ACCEPT değildir. Ana strateji değişmez; eksik veya gözlenemeyen boyut açık kalır.

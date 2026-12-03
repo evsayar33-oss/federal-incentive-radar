@@ -373,3 +373,10 @@ yapılır; eksik veri varsa aday listesi boş kalır.
 - H083 genişleme `h083_expansion_status`: `coverage_registry`, `coverage_registered`, `coverage_never_attempted`, `pending_capacity`, `pending_prior_history`.
 - 500 eşzamanlı üst sınır yalnızca kaynak bütçesi. Uygun üyeler son fiyat denemelerine göre sırayla seçilir; hiç denenmeyen isimler önceliklidir. Eksik geçmiş ve eksik fiyat ayrı durum olarak kalır.
 - Core H083, gerçek yayın saatleri, likidite, fiyat yeterliliği, PAPER ve LIVE kapıları değişmez.
+
+
+## Araştırma kapsamı — ortak Superlab kontrolü
+
+- [Native research Actions](../../actions/workflows/native_strategy_research.yml): `research_scope.json` teknik, temel/olay, hesaplama, yön, işlem, sentez, bağımsız doğrulama ve kapasite boyutlarını ayırır. `IMPLEMENTATION_PRESENT_NOT_TEST_PROOF` gerçek test sonucu değildir.
+- Yerel veri yalnız kendi repo iş akışında; tek gerçek kaynak, sınırlı iş paketleri, mevcut guardian arşivi. PAPER ve LIVE onayından bağımsız.
+- Federal: 342 ayrı olay/hesaplama/yön/vade tasarımı; gerçek bilinen olay ve SPY ile eşleşen kapanışlar. H083 ve önceki 5 dondurulmuş hipotez değişmez. Sonuç ayrı artifact, retrospektif.

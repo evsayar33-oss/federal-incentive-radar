@@ -1,0 +1,37 @@
+name: Native research scope regression
+on:
+  push:
+    branches: ['fix/native-research-matrix-20261203']
+  pull_request:
+    paths:
+      - '.github/workflows/native_research_scope_ci.yml'
+      - '.github/workflows/native_strategy_research.yml'
+      - 'docs/NATIVE_STRATEGY_RESEARCH.md'
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Fetch immutable public shared audit engine
+      shell: bash
+      run: |
+        set -euo pipefail
+        LAB="$RUNNER_TEMP/native-research-lab"
+        git init -q "$LAB"
+        git -C "$LAB" remote add origin https://github.com/evsayar33-oss/quant_superlab.git
+        git -C "$LAB" fetch --depth=1 origin ff91e98054ff9979cba9797584c46c0f90d56b8f
+        git -C "$LAB" checkout --detach FETCH_HEAD
+        test "$(git -C "$LAB" rev-parse HEAD)" = "ff91e98054ff9979cba9797584c46c0f90d56b8f"
+        echo "PYTHONPATH=$LAB" >> "$GITHUB_ENV"
+    - run: python -m unittest discover -s "$RUNNER_TEMP/native-research-lab/research/portfolio_qualification" -p 'test_*.py' -v
+    - run: python -c "from research.portfolio_qualification.scope import inspect; s=inspect('federal-incentive-radar', '.'); assert not s['complete_coverage_claim']; assert len(s['axes'])==8"
+    - run: pip install pandas numpy
+    - run: PYTHONPATH=src python -m unittest discover -s tests -p test_native_event_grid.py -v
