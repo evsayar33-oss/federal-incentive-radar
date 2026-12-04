@@ -1,11 +1,11 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-04T15:03:50.206929+00:00",
+  "observed_at": "2026-12-04T16:39:22.731887+00:00",
   "metrics": {
-    "repository_bytes": 80317440,
+    "repository_bytes": 80319488,
     "cache_bytes": 524617678,
-    "artifact_bytes": 92767,
-    "artifact_count": 23,
+    "artifact_bytes": 99089,
+    "artifact_count": 24,
     "release_count": 6,
     "release_asset_bytes": 222081564
   },
@@ -14,6 +14,19 @@
   "repaired": [],
   "archives": [],
   "billing_quota": "unknown: account billing permission required",
+  "cache_inventory": {
+    "listed_bytes": 524617678,
+    "listed_count": 3,
+    "usage_bytes": 524617678,
+    "difference_bytes": 0,
+    "status": "MATCHED",
+    "families": {
+      "setup-python": {
+        "bytes": 524617678,
+        "count": 3
+      }
+    }
+  },
   "archive_candidates": 0,
   "archive_pending": 0,
   "workflow_states": {
@@ -32,6 +45,10 @@
     ".github/workflows/research_coverage_ci.yml": "active",
     ".github/workflows/weekly.yml": "active",
     "dynamic/agents/copilot-pull-request-reviewer": "active"
+  },
+  "archive_restore": {
+    "status": "NO_ELIGIBLE",
+    "eligible_count": 0
   },
   "operational_warning_budgets": {
     "repository_bytes": 734003200,
