@@ -2,8 +2,8 @@
 
 schedule:
   timezone: "America/New_York"
-  # Hedef saat (ET). İş akışı her iki yaz/kış saati için iki kez tetiklenir.
-  # Kod yalnızca hedef saatten sonraki pencere içinde ve günde bir kez çalışır.
+  # New York yerel saati. Zamanlanmış kapanış yalnız aynı seansın
+  # fiyat makbuzu yoksa, tanımlı pencere içinde tekrar denenebilir.
   slots:
     open:   {target: "09:45", window_minutes: 150}
     midday: {target: "12:30", window_minutes: 150}
