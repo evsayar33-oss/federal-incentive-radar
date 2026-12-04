@@ -52,6 +52,55 @@ def resolve_slot(requested: str, force: bool, state: dict, now_utc: datetime | N
     return None
 
 
+def _has_close_receipt(report: dict, day: str) -> bool:
+    prices = report.get("slot_close", {}).get("status", {}).get("prices", {})
+    return prices.get("ok") is True and prices.get("session") == day
+
+
+def scheduled_slot_status(slot: str, state: dict, receipt: dict, now: datetime,
+                          nyse_session=None) -> str:
+    """Bind the schedule to one task and never substitute a different slot."""
+    if now.tzinfo is None:
+        raise ValueError("Radar schedule requires an aware timestamp")
+    cfg = sources()["schedule"]
+    now = now.astimezone(ZoneInfo(cfg["timezone"]))
+    day = now.date().isoformat()
+    if now.weekday() >= 5:
+        return "CLOSED"
+    entry = cfg["slots"][slot]
+    hh, mm = map(int, entry["target"].split(":"))
+    start = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if slot == "close":
+        if nyse_session is None:
+            import pandas_market_calendars as mcal
+            nyse_session = mcal.get_calendar("NYSE").schedule(start_date=day, end_date=day)
+        if nyse_session.empty:
+            return "CLOSED"
+        if _has_close_receipt(receipt, day):
+            return "CURRENT"
+        # Calendar proof is separate from the local-clock window.
+        if pd.Timestamp(now) <= nyse_session.iloc[0]["market_close"]:
+            return "OUTSIDE_WINDOW"
+    elif slot in state.get("slots_done", {}).get(day, []):
+        return "CURRENT"
+    if not start <= now <= start + timedelta(minutes=entry["window_minutes"]):
+        return "OUTSIDE_WINDOW"
+    return "DUE"
+
+
+def close_price_receipt(price_frame: pd.DataFrame, session: date) -> dict:
+    """Verify the canonical benchmark actually contains the scheduled close."""
+    day = session.isoformat()
+    if {"ticker", "date", "close"}.issubset(price_frame.columns):
+        dates = pd.to_datetime(price_frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+        closes = pd.to_numeric(price_frame.loc[
+            (dates == day) & (price_frame["ticker"] == sources()["benchmark"]), "close"
+        ], errors="coerce")
+        if ((closes > 0) & (closes < float("inf"))).any():
+            return {"ok": True, "session": day}
+    return {"ok": False, "expected_session": day, "error": "Closing benchmark price not available"}
+
+
 def _since(state: dict, source: str) -> date:
     cfg = sources()["schedule"]
     bf = os.environ.get("RADAR_BACKFILL_DAYS")
@@ -155,7 +204,8 @@ def apply_company_sector(ev: pd.DataFrame, uni: pd.DataFrame) -> pd.DataFrame:
     return ev
 
 
-def ingest(slot: str, state: dict, run_status: dict, only: list[str] | None = None) -> pd.DataFrame:
+def ingest(slot: str, state: dict, run_status: dict, only: list[str] | None = None,
+           *, close_session: date | None = None) -> pd.DataFrame:
     from .sources import (congress, federal_register, fred_csv, gdelt, grants_gov, prices,
                           sec_edgar, treasury_dts, usaspending)
     mods = {"federal_register": federal_register, "congress": congress, "usaspending": usaspending,
@@ -205,8 +255,9 @@ def ingest(slot: str, state: dict, run_status: dict, only: list[str] | None = No
                 run_status[name] = {"ok": False, "error": str(exc)[:300]}
     if slot == "close":
         try:
-            update_prices(prices, period="10d")
-            run_status["prices"] = {"ok": True}
+            fetched = update_prices(prices, period="10d")
+            run_status["prices"] = (close_price_receipt(fetched, close_session)
+                                    if close_session is not None else {"ok": True})
         except Exception as exc:
             run_status["prices"] = {"ok": False, "error": str(exc)[:300]}
     return pd.concat([f for f in frames if f is not None and not f.empty], ignore_index=True) if frames else pd.DataFrame()
@@ -282,13 +333,14 @@ def price_tickers(extra_limit: int | None = None) -> list[str]:
     return sorted(set(base + extra + investments.tickers() + insiders.tickers()))
 
 
-def update_prices(prices_mod, period: str) -> None:
+def update_prices(prices_mod, period: str) -> pd.DataFrame:
     df = prices_mod.fetch(price_tickers(), period=period)
     if not df.empty:
         df = df.copy()
         df["close"] = pd.to_numeric(df["close"], errors="coerce")
         df = df.dropna(subset=["close"])
         store.upsert("prices", df, ["date", "ticker"])
+    return df
 
 
 # ---------------------------------------------------------------- işleme
@@ -385,22 +437,44 @@ def score_and_report(events: pd.DataFrame, new_events: pd.DataFrame, run_id: str
 
 def cmd_slot(args) -> None:
     state = store.load_json("state")
-    slot = resolve_slot(args.slot, args.force, state)
-    if slot is None:
-        log.info("Bu tetikleme için çalışacak slot yok (saat penceresi dışında veya zaten tamamlandı).")
-        return
-    now_et = datetime.now(ZoneInfo(sources()["schedule"]["timezone"]))
+    scheduled = getattr(args, "scheduled", False)
+    now_utc = datetime.now(ZoneInfo("UTC"))
+    now_et = now_utc.astimezone(ZoneInfo(sources()["schedule"]["timezone"]))
+    if scheduled:
+        if args.force or args.slot == "auto":
+            raise ValueError("Scheduled Radar requires a named slot and cannot be forced")
+        slot = args.slot
+        report = store.load_json("last_run") if slot == "close" else {}
+        outcome = scheduled_slot_status(slot, state, report, now_utc)
+        log.info("Radar scheduled slot %s: %s (%s)", slot, outcome, now_et.date())
+        if outcome != "DUE":
+            if outcome == "OUTSIDE_WINDOW":
+                raise SystemExit(75)
+            return
+        if path := os.environ.get("GITHUB_OUTPUT"):
+            with open(path, "a", encoding="utf-8") as output:
+                output.write("attempted=true\n")
+    else:
+        slot = resolve_slot(args.slot, args.force, state, now_utc)
+        if slot is None:
+            log.info("Bu tetikleme için çalışacak slot yok (saat penceresi dışında veya zaten tamamlandı).")
+            return
     run_id = now_et.strftime("%Y-%m-%dT%H:%M") + f"_{slot}"
     log.info("Slot başlıyor: %s", run_id)
     run_status: dict = {}
     t0 = time.time()
     try:
-        raw = ingest(slot, state, run_status)
-        process(raw, run_id, now_et.date(), slot, run_status, write_ledger=(slot == "close"))
+        scheduled_close = scheduled and slot == "close"
+        if scheduled_close:
+            raw = ingest(slot, state, run_status, close_session=now_et.date())
+        else:
+            raw = ingest(slot, state, run_status)
+        close_ready = slot == "close" and (not scheduled_close or run_status.get("prices", {}).get("ok") is True)
+        process(raw, run_id, now_et.date(), slot, run_status, write_ledger=close_ready)
         investments.collect(_since(state, "corp_invest"), run_status)
         if run_status.get("corp_invest", {}).get("ok"):
             state.setdefault("last_success", {})["corp_invest"] = date.today().isoformat()
-        if slot == "close":
+        if close_ready:
             learn.resolve_ledger(store.read("prices"))
             try:
                 evidence.refresh()
@@ -428,18 +502,30 @@ def cmd_slot(args) -> None:
             except Exception as exc:
                 log.error("Kanıt motoru: %s", exc)
                 run_status["evidence"] = {"ok": False, "error": str(exc)[:300]}
-        ok = True
+        ok = not (scheduled and slot == "close" and not close_ready)
     except Exception:
         log.error(traceback.format_exc())
         run_status["fatal"] = traceback.format_exc()[-800:]
         ok = False
-    state.setdefault("slots_done", {}).setdefault(now_et.date().isoformat(), []).append(slot)
-    state["slots_done"] = dict(sorted(state["slots_done"].items())[-10:])
+    if ok or not scheduled:
+        done = state.setdefault("slots_done", {}).setdefault(now_et.date().isoformat(), [])
+        if slot not in done:
+            done.append(slot)
+        state["slots_done"] = dict(sorted(state["slots_done"].items())[-10:])
+    elif slot == "close" and run_status.get("prices", {}).get("session"):
+        # A fresh quote is not a completed slot if later required work failed.
+        run_status["prices"] = {"ok": False, "expected_session": now_et.date().isoformat(),
+                                "error": "Closing slot did not complete"}
     store.save_json("state", state)
     store.append("runs", pd.DataFrame([{"run_id": run_id, "slot": slot, "ok": ok, "seconds": round(time.time() - t0, 1),
                                         "status": json.dumps(run_status, default=str)}]))
     run_status["quality"] = autolabel.data_checks(store.read("runs"), store.read("prices"), store.read("review_queue"))
     diagnostics.write(f"slot_{slot}", run_status)
+    if scheduled and slot == "close" and ok and not _has_close_receipt(
+        store.load_json("last_run"), now_et.date().isoformat()
+    ):
+        log.error("Closing receipt was not persisted")
+        ok = False
     telegram.health(run_id, run_status, ok)
     if not ok:
         raise SystemExit(1)
@@ -669,6 +755,7 @@ def main() -> None:
     s = sub.add_parser("slot")
     s.add_argument("--slot", default="auto", choices=["auto", "open", "midday", "close"])
     s.add_argument("--force", action="store_true")
+    s.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
     sub.add_parser("weekly")
     sub.add_parser("telegram-test")
     h = sub.add_parser("history")
