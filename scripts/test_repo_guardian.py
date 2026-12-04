@@ -48,11 +48,28 @@ class GuardianTests(unittest.TestCase):
     def test_only_inactivity_disabled_can_be_enabled(self):
         states = ['active', 'disabled_manually', 'disabled_inactivity', 'disabled_fork']
         workflows = [{'state': s, 'path': s, 'id': i} for i, s in enumerate(states)]
-        with patch.object(guardian, 'api') as api:
+        with patch.object(guardian, 'api', side_effect=[{'state':'disabled_inactivity'}, {}, {'state':'active'}]) as api:
             guardian.repair_inactivity('a/b', workflows, False)
             api.assert_not_called()
-            guardian.repair_inactivity('a/b', workflows, True)
-            api.assert_called_once_with('repos/a/b/actions/workflows/2/enable', 'PUT')
+            self.assertEqual(guardian.repair_inactivity('a/b', workflows, True), ['disabled_inactivity'])
+            self.assertEqual(api.call_count, 3)
+            self.assertEqual(api.call_args_list[1].args, ('repos/a/b/actions/workflows/2/enable', 'PUT'))
+        with patch.object(guardian, 'api', return_value={'state':'disabled_manually'}) as api:
+            self.assertEqual(guardian.repair_inactivity('a/b', workflows, True), [])
+            self.assertEqual(api.call_count, 1)
+        with patch.object(guardian, 'api', side_effect=[{'state':'disabled_inactivity'}, {}, {'state':'disabled_inactivity'}]):
+            with self.assertRaises(RuntimeError):
+                guardian.repair_inactivity('a/b', workflows, True)
+
+    def test_api_read_retry_not_write_retry(self):
+        error = subprocess.CalledProcessError(1, 'gh', stderr='HTTP 503')
+        with patch.object(guardian, 'gh', side_effect=[error, '{"state":"active"}']) as gh, patch.object(guardian.time, 'sleep'):
+            self.assertEqual(guardian.api('path'), {'state':'active'})
+            self.assertEqual(gh.call_count, 2)
+        with patch.object(guardian, 'gh', side_effect=error) as gh, patch.object(guardian.time, 'sleep'):
+            with self.assertRaises(subprocess.CalledProcessError):
+                guardian.api('path', 'PUT')
+            self.assertEqual(gh.call_count, 1)
 
     def test_artifacts_only_near_expiry(self):
         now = datetime.now(timezone.utc)

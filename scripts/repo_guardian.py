@@ -36,7 +36,22 @@ def gh(*args, binary=False):
 def api(path, method="GET", payload=None):
     args = ["api", path, "--method", method]
     if payload is None:
-        raw = gh(*args)
+        if method == "GET":
+            # Safe read-only retry; never retry an ambiguous write or a permission error.
+            for attempt in range(3):
+                try:
+                    raw = gh(*args)
+                    break
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                    err = str(getattr(exc, "stderr", "") or "")
+                    transient = (isinstance(exc, subprocess.TimeoutExpired)
+                                 or bool(re.search(r"HTTP (429|5[0-9]{2})\b", err))
+                                 or "connection reset" in err.lower())
+                    if not transient or attempt == 2:
+                        raise
+                    time.sleep(2 * (attempt + 1))
+        else:
+            raw = gh(*args)
     else:
         raw = subprocess.check_output(["gh", *args, "--input", "-"],
                                       input=json.dumps(payload), text=True,
@@ -71,7 +86,16 @@ def repair_inactivity(repo, workflows, apply):
     for workflow in workflows:
         if workflow["state"] == "disabled_inactivity":
             if apply:
-                api(f"repos/{repo}/actions/workflows/{workflow['id']}/enable", "PUT")
+                # Re-read before enabling: a manual disable must never be overridden.
+                endpoint = f"repos/{repo}/actions/workflows/{workflow['id']}"
+                state = api(endpoint)["state"]
+                if state == "active":
+                    continue
+                if state != "disabled_inactivity":
+                    continue
+                api(endpoint + "/enable", "PUT")
+                if api(endpoint)["state"] != "active":
+                    raise RuntimeError("workflow inactivity repair not verified")
             repaired.append(workflow["path"])
     return repaired
 
