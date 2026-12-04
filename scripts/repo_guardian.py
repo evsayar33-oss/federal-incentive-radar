@@ -6,6 +6,9 @@ Only disabled_inactivity workflows may be re-enabled. No trading commands.
 """
 import argparse
 import base64
+import csv
+import io
+import math
 import hashlib
 import json
 import os
@@ -95,6 +98,185 @@ def verify_copy(original, recovered, expected=None):
     return digest
 
 
+
+# Receipt metadata only: a conservative, bounded inspection of the original ZIP.
+# These are source-reported observations, never a strategy validation or an
+# excuse to discard evidence. No archive member is extracted or modified.
+OUTCOME_SCHEMA = "guardian.research-outcomes.v1"
+OUTCOME_SCAN_BYTES = 4 * MIB
+OUTCOME_MEMBER_BYTES = MIB
+OUTCOME_ARCHIVE_BYTES = 16 * MIB
+OUTCOME_NODES = 12000
+OUTCOME_FILES = 32
+OUTCOME_POSITIVE = frozenset({
+    "ACCEPT", "POSITIVE", "DISCOVERY_PROMISING", "FORWARD_REPLICATED_RESEARCH_ONLY",
+    "STRATEGY_FORWARD_REPLICATED_RESEARCH_ONLY", "PAPER_POSITIVE", "FORWARD_POSITIVE",
+})
+OUTCOME_NEGATIVE = frozenset({
+    "REJECT", "NEGATIVE", "NO_DEMONSTRATED_ADVANTAGE", "NOT_REPLICATED",
+    "NO_EDGE", "NO_ADVANTAGE", "STRATEGY_REJECTED", "FORWARD_NEGATIVE", "PAPER_NEGATIVE",
+})
+OUTCOME_UNCERTAIN = (
+    "INSUFFICIENT", "BLOCKED", "MISSING", "INVALID", "ERROR", "FAILED",
+    "PENDING", "NO_TRADE", "UNVERIFIED", "PAUSED", "INCONCLUSIVE", "NOT_TESTED",
+    "NOT_READY", "NOT_QUALIFIED",
+)
+OUTCOME_FIELDS = ("status", "verdict", "outcome", "decision", "qualification", "gate_status")
+OUTCOME_METRICS = (
+    "net_return", "net_return_pct", "net_pnl", "net_expectancy", "net_mean",
+    "net_pct", "return_pct", "profit_pct", "pnl", "matched_stress_excess",
+)
+OUTCOME_CONTAINERS = ("metrics", "stats", "validation", "forward", "discovery_metrics")
+
+
+def research_outcome(row, csv_row=False):
+    """Classify a source observation, not its true profitability."""
+    labels = set()
+    values = []
+    containers = [row] + [row[k] for k in OUTCOME_CONTAINERS
+                          if isinstance(row.get(k), dict)]
+    for item in containers:
+        for field in OUTCOME_FIELDS:
+            v = item.get(field)
+            if isinstance(v, str) and len(v) <= 120:
+                labels.add(v.strip().upper().replace(" ", "_").replace("-", "_"))
+        for field in OUTCOME_METRICS:
+            v = item.get(field)
+            if csv_row and isinstance(v, str) and len(v) <= 64:
+                try:
+                    v = float(v)
+                except ValueError:
+                    continue
+            if type(v) in (float, int):
+                # Huge integers and non-finite floats are not usable measurements.
+                try:
+                    if math.isfinite(v):
+                        values.append(v)
+                except OverflowError:
+                    pass
+    p, n = bool(labels & OUTCOME_POSITIVE), bool(labels & OUTCOME_NEGATIVE)
+    up, down = any(v > 0 for v in values), any(v < 0 for v in values)
+    uncertain = any(s == prefix or s.startswith(prefix + "_") or s.endswith("_" + prefix)
+                    for s in labels for prefix in OUTCOME_UNCERTAIN)
+    if uncertain:
+        return "blocked_or_inconclusive"
+    if (p or up) and (n or down):
+        return "mixed_review"
+    if p:
+        return "source_positive_label"
+    if n:
+        return "source_negative_label"
+    if up:
+        return "positive_metric_review"
+    if down:
+        return "negative_metric_review"
+    if values:
+        return "zero_metric_review"
+    return None
+
+
+def research_outcome_summary(path):
+    """Return small receipt metadata, with honest coverage even on parser errors."""
+    result = {"schema": OUTCOME_SCHEMA, "coverage": "bounded_eligible_documents",
+              "review_only": True, "trade_authorized": False, "preserve_all": True,
+              "counts": {}, "examples": {}, "files_read": 0, "bytes_read": 0,
+              "nodes_read": 0, "bytes_budgeted": 0, "limits_or_errors": []}
+    limitations = set()
+
+    def note(message):
+        limitations.add(message)
+
+    def visit(value, member, pointer):
+        # Iterative traversal avoids untrusted JSON depth and Python recursion.
+        stack = [(value, pointer)]
+        while stack:
+            if result["nodes_read"] >= OUTCOME_NODES:
+                note("node_budget")
+                return False
+            obj, at = stack.pop()
+            result["nodes_read"] += 1
+            if isinstance(obj, dict):
+                record(obj, member, at)
+                for k, v in obj.items():
+                    if isinstance(v, (dict, list)):
+                        stack.append((v, (at + "/" + str(k).replace("~", "~0").replace("/", "~1"))[:400]))
+            elif isinstance(obj, list):
+                for i, v in enumerate(obj):
+                    if isinstance(v, (dict, list)):
+                        stack.append((v, (at + "/" + str(i))[:400]))
+        return True
+
+    def record(row, member, pointer, csv_row=False):
+        category = research_outcome(row, csv_row)
+        if category is None:
+            return
+        result["counts"][category] = result["counts"].get(category, 0) + 1
+        examples = result["examples"].setdefault(category, [])
+        if len(examples) < 3:
+            # Paths are locators inside the immutable original ZIP, not copies
+            # of trading parameters, result payloads, or credentials.
+            examples.append({"member": member[:400], "record": pointer[:400]})
+
+    try:
+        if path.stat().st_size > OUTCOME_ARCHIVE_BYTES:
+            note("compressed_archive_budget")
+        else:
+            with zipfile.ZipFile(path) as archive:
+                candidates = [i for i in archive.infolist()
+                              if not i.is_dir() and i.filename.lower().endswith((".json", ".jsonl", ".csv"))]
+                # Stable order, with research-like filenames before auxiliary data.
+                candidates.sort(key=lambda i: (not any(s in i.filename.lower() for s in
+                    ("evidence", "result", "strategy", "backtest", "forward", "decision", "research", "paper", "ledger")),
+                    i.filename, i.header_offset))
+                if not candidates:
+                    note("no_supported_documents")
+                if len(candidates) > OUTCOME_FILES:
+                    note("file_budget")
+                for member in candidates[:OUTCOME_FILES]:
+                    if result["nodes_read"] >= OUTCOME_NODES:
+                        note("node_budget")
+                        break
+                    if member.file_size > OUTCOME_MEMBER_BYTES:
+                        note("member_budget")
+                        continue
+                    if result["bytes_budgeted"] + member.file_size > OUTCOME_SCAN_BYTES:
+                        note("expanded_byte_budget")
+                        continue
+                    result["bytes_budgeted"] += member.file_size
+                    try:
+                        with archive.open(member) as stream:
+                            raw = stream.read(OUTCOME_MEMBER_BYTES + 1)
+                        if len(raw) != member.file_size or len(raw) > OUTCOME_MEMBER_BYTES:
+                            note("member_size_mismatch")
+                            continue
+                        result["bytes_read"] += len(raw)
+                        text = raw.decode("utf-8-sig")
+                        name = member.filename
+                        if name.lower().endswith(".jsonl"):
+                            for i, line in enumerate(text.splitlines(), 1):
+                                if line.strip() and not visit(json.loads(line), name, f"line:{i}"):
+                                    break
+                        elif name.lower().endswith(".csv"):
+                            for i, row in enumerate(csv.DictReader(io.StringIO(text)), 2):
+                                if result["nodes_read"] >= OUTCOME_NODES:
+                                    note("node_budget")
+                                    break
+                                result["nodes_read"] += 1
+                                record(row, name, f"row:{i}", csv_row=True)
+                        else:
+                            visit(json.loads(text), name, "")
+                        result["files_read"] += 1
+                    except (OSError, ValueError, RuntimeError, TypeError, RecursionError, csv.Error, zipfile.BadZipFile):
+                        note("document_unreadable_or_unsupported")
+    except (OSError, ValueError, RuntimeError, RecursionError, zipfile.BadZipFile):
+        note("archive_unreadable_or_unsupported")
+    result["limits_or_errors"] = sorted(limitations)
+    if limitations:
+        result["coverage"] = "partial_or_unavailable"
+    # Count occurrences, not unique strategies; unknowns remain preserved.
+    return result
+
+
 def preserve_artifact(repo, artifact, head):
     # Numeric ID buckets cap each release at 500 ZIPs + 500 receipts.
     tag = f"evidence-archive-{artifact['id'] // 500}"
@@ -141,6 +323,15 @@ def preserve_artifact(repo, artifact, head):
         receipt = {"repository": repo, "artifact": artifact, "sha256": digest,
                    "bytes": original.stat().st_size, "round_trip_verified": True,
                    "release_tag": tag, "verified_at": datetime.now(timezone.utc).isoformat()}
+        try:
+            receipt["research_outcomes"] = research_outcome_summary(original)
+        except Exception:
+            # Optional metadata must never prevent preservation of verified bytes.
+            receipt["research_outcomes"] = {
+                "schema": OUTCOME_SCHEMA, "coverage": "partial_or_unavailable",
+                "review_only": True, "trade_authorized": False, "preserve_all": True,
+                "counts": {}, "examples": {}, "limits_or_errors": ["inspection_failed"],
+            }
         (root / receipt_name).write_text(json.dumps(receipt, indent=2) + "\n")
         gh("release", "upload", tag, str(root / receipt_name), "--repo", repo)
         # Original is intentionally retained until GitHub's existing expiry.
