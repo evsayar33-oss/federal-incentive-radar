@@ -57,12 +57,19 @@ def test_reject_stale_groundbreaking_foreign_url_unknown_clock_and_threshold(mon
 
 def test_primary_recovery_does_not_repeat_existing_issuer_commitment():
     primary = schema.frame([schema.event("corp_invest", "g", 7, "2026-12-04", "News",
-                                         amount_usd=4.5e9, tickers="LLY")])
+                                         amount_usd=4.5e9, tickers="LLY", extra={"category": "plant"})])
     issuer = schema.frame([schema.event(ir.SOURCE, "i", 7, "2026-12-03", "Issuer",
-                                        amount_usd=4.5e9, tickers="LLY")])
+                                        amount_usd=4.5e9, tickers="LLY", extra={"category": "plant"})])
     assert investments._without_issuer_overlap(primary, issuer, issuer_rows=False).empty
     assert investments._without_issuer_overlap(issuer, primary, issuer_rows=True).empty
     assert len(investments._without_issuer_overlap(primary, primary, issuer_rows=False)) == 1
+    assert len(investments._without_issuer_overlap(primary.assign(date="2027-01-03"), issuer, issuer_rows=False)) == 1
+    distinct_category = primary.assign(extra='{"category":"datacenter_ai"}')
+    assert len(investments._without_issuer_overlap(distinct_category, issuer, issuer_rows=False)) == 1
+    # The identical canonical issuer URL is immutable, even with a tracking query.
+    old_url = issuer.assign(url=ARTICLE)
+    new_url = primary.assign(date="2027-01-03", url=ARTICLE + "?tracking=1")
+    assert investments._without_issuer_overlap(new_url, old_url, issuer_rows=False).empty
 
 
 def test_fallback_contributes_real_rows_without_advancing_full_coverage(monkeypatch):

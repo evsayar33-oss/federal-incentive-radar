@@ -53,15 +53,39 @@ def _store_events(df: pd.DataFrame) -> int:
 
 
 def _without_issuer_overlap(rows: pd.DataFrame, previous: pd.DataFrame, *, issuer_rows: bool) -> pd.DataFrame:
-    """Conservatively suppress cross-source duplicates without changing old evidence."""
-    from .sources.issuer_capex import SOURCE
-    if rows.empty or previous.empty or not {"tickers", "amount_usd", "source"}.issubset(previous.columns):
+    """Compare only overlapping publications, never project amounts across years."""
+    from .sources.issuer_capex import SOURCE, release_url
+    if rows.empty or previous.empty or "source" not in previous:
         return rows
     if not issuer_rows:
         previous = previous.loc[previous["source"] == SOURCE]
-    observed = {(str(t), float(a)) for t, a in zip(previous["tickers"], pd.to_numeric(previous["amount_usd"], errors="coerce"))
-                if pd.notna(a)}
-    return rows.loc[[(str(t), float(a)) not in observed for t, a in zip(rows["tickers"], rows["amount_usd"])]].copy()
+    if previous.empty:
+        return rows
+
+    def identity(row):
+        try:
+            category = json.loads(row.get("extra") or "{}").get("category")
+            amount = float(row.get("amount_usd"))
+            day = date.fromisoformat(str(row.get("date"))[:10])
+        except (AttributeError, TypeError, ValueError):
+            return None
+        if not category or pd.isna(amount) or not row.get("tickers"):
+            return None
+        return str(row["tickers"]), amount, category, day
+
+    seen_links = {url for row in previous.to_dict("records")
+                  if (url := release_url(str(row.get("url") or "")))}
+    points = {point for row in previous.to_dict("records") if (point := identity(row))}
+    keep = []
+    for row in rows.to_dict("records"):
+        url = release_url(str(row.get("url") or ""))
+        point = identity(row)
+        nearby = point is not None and any(
+            (*point[:3], point[3] + timedelta(days=offset)) in points
+            for offset in range(-3, 4)
+        )
+        keep.append(url not in seen_links and not nearby)
+    return rows.loc[keep].copy()
 
 
 def collect(since: date, status: dict | None = None) -> pd.DataFrame:
