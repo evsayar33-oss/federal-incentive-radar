@@ -1,16 +1,17 @@
 name: Radar — günde 3 kontrol
 
-# Hedefler (New York saati): açılış 09:45, gün ortası 12:30, kapanış 16:15.
-# GitHub cron UTC çalışır ve yaz/kış saatini bilmez. Bu yüzden her slot için iki tetikleyici var.
-# Kod yalnızca doğru saat penceresinde ve günde bir kez çalışır; fazladan tetiklemeler saniyeler içinde biter.
+# New York local clock, including daylight-saving transitions.
+# The later close trigger is a bounded, receipt-driven same-session retry.
 on:
   schedule:
-    - cron: "47 13 * * 1-5"   # açılış (yaz saati)
-    - cron: "47 14 * * 1-5"   # açılış (kış saati)
-    - cron: "33 16 * * 1-5"   # gün ortası (yaz)
-    - cron: "33 17 * * 1-5"   # gün ortası (kış)
-    - cron: "19 20 * * 1-5"   # kapanış (yaz)
-    - cron: "19 21 * * 1-5"   # kapanış (kış)
+    - cron: "47 9 * * 1-5"
+      timezone: America/New_York
+    - cron: "33 12 * * 1-5"
+      timezone: America/New_York
+    - cron: "19 16 * * 1-5"
+      timezone: America/New_York
+    - cron: "43 17 * * 1-5"
+      timezone: America/New_York
   workflow_dispatch:
     inputs:
       mode:
@@ -61,8 +62,21 @@ jobs:
       - name: Veri dalını bağla
         run: bash .github/scripts/data_branch.sh setup
       - name: Çalıştır
+        id: radar_slot
+        env:
+          RADAR_TRIGGER_CRON: ${{ github.event.schedule }}
+          MODE: ${{ github.event.inputs.mode || 'auto' }}
         run: |
-          MODE="${{ github.event.inputs.mode || 'auto' }}"
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            case "$RADAR_TRIGGER_CRON" in
+              '47 9 * * 1-5') SLOT=open ;;
+              '33 12 * * 1-5') SLOT=midday ;;
+              '19 16 * * 1-5'|'43 17 * * 1-5') SLOT=close ;;
+              *) echo "Unknown Radar schedule" >&2; exit 64 ;;
+            esac
+            python -m radar.run slot --slot "$SLOT" --scheduled
+            exit
+          fi
           case "$MODE" in
             auto)      python -m radar.run slot --slot auto ;;
             bootstrap) python -m radar.run weekly && python -m radar.run slot --slot open --force && python -m radar.run slot --slot close --force ;;
@@ -72,12 +86,14 @@ jobs:
             *)         python -m radar.run slot --slot "$MODE" --force ;;
           esac
       - name: Olay bazlı araştırma akışını dışa aktar
+        if: github.event_name != 'schedule' || steps.radar_slot.outputs.attempted == 'true'
         run: python -m radar.event_feed
       - name: H083 araştırma izleme adaylarını oluştur (emir / kanıtlı sinyal değil)
+        if: github.event_name != 'schedule' || steps.radar_slot.outputs.attempted == 'true'
         continue-on-error: true
         run: python -m radar.event_watch
       - name: Veriyi yayımla
-        if: always()
+        if: always() && (github.event_name != 'schedule' || steps.radar_slot.outputs.attempted == 'true')
         run: bash .github/scripts/data_branch.sh publish
       - name: Report runner capacity
         if: always()
