@@ -210,5 +210,129 @@ class GuardianTests(unittest.TestCase):
                 self.assertTrue(errors)
 
 
+    def test_outcome_conservative_classification(self):
+        classify = guardian.research_outcome
+        self.assertEqual(classify({"verdict": "ACCEPT"}), "source_positive_label")
+        self.assertEqual(classify({"status": "DISCOVERY_PROMISING", "metrics": {"net_return": .1}}), "source_positive_label")
+        self.assertEqual(classify({"outcome": "NO_DEMONSTRATED_ADVANTAGE"}), "source_negative_label")
+        self.assertEqual(classify({"status": "INSUFFICIENT_EVIDENCE", "net_return": .5}), "blocked_or_inconclusive")
+        self.assertEqual(classify({"verdict": "REJECT", "net_return": .2}), "mixed_review")
+        self.assertEqual(classify({"metrics": {"net_pnl": 5, "return_pct": -1}}), "mixed_review")
+        self.assertEqual(classify({"net_pnl": "-2"}, csv_row=True), "negative_metric_review")
+        self.assertEqual(classify({"net_return": 0}), "zero_metric_review")
+        self.assertIsNone(classify({"status": "SUCCESS", "drawdown": 12, "net_return": True}))
+        self.assertIsNone(classify({"net_pnl": float("nan")}))
+
+    def test_archive_outcomes_are_compact_non_destructive_and_recoverable(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "research.zip"
+            with zipfile.ZipFile(p, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                z.writestr("research/result.json", json.dumps([
+                    {"strategy_id": "winner-42", "verdict": "DISCOVERY_PROMISING", "formula": "protected full formula"},
+                    {"strategy_id": "loser-15", "verdict": "NEGATIVE"},
+                    {"strategy_id": "waiting", "status": "INSUFFICIENT_DATA", "net_return": 10},
+                ]))
+                z.writestr("research/forward.jsonl", '{"outcome":"FORWARD_POSITIVE"}\n')
+                z.writestr("evidence/returns.csv", "strategy_id,net_return\nwin,0.3\nloss,-0.2\n")
+                z.writestr("raw.bin", b"unclassified evidence")
+            before = guardian.sha256(p)
+            summary = guardian.research_outcome_summary(p)
+            self.assertEqual(summary["counts"]["source_positive_label"], 2)
+            self.assertEqual(summary["counts"]["source_negative_label"], 1)
+            self.assertEqual(summary["counts"]["positive_metric_review"], 1)
+            self.assertEqual(summary["counts"]["negative_metric_review"], 1)
+            self.assertEqual(summary["counts"]["blocked_or_inconclusive"], 1)
+            self.assertEqual(summary["coverage"], "bounded_eligible_documents")
+            self.assertTrue(summary["preserve_all"])
+            self.assertFalse(summary["trade_authorized"])
+            self.assertNotIn("protected full formula", json.dumps(summary))
+            self.assertEqual(before, guardian.sha256(p))
+            with zipfile.ZipFile(p) as z:
+                self.assertIn(b"protected full formula", z.read("research/result.json"))
+                self.assertEqual(z.read("raw.bin"), b"unclassified evidence")
+
+    def test_archive_outcome_partial_and_corrupt_are_not_negative_or_dropped(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "research.zip"
+            with zipfile.ZipFile(p, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                z.writestr("result.json", '{"verdict":"POSITIVE"}')
+                z.writestr("bad.json", "{broken")
+                z.writestr("huge.json", "x" * (guardian.OUTCOME_MEMBER_BYTES + 1))
+            report = guardian.research_outcome_summary(p)
+            self.assertEqual(report["coverage"], "partial_or_unavailable")
+            self.assertEqual(report["counts"], {"source_positive_label": 1})
+            self.assertIn("document_unreadable_or_unsupported", report["limits_or_errors"])
+            self.assertIn("member_budget", report["limits_or_errors"])
+            with patch.object(guardian, "OUTCOME_ARCHIVE_BYTES", 1):
+                limited = guardian.research_outcome_summary(p)
+                self.assertEqual(limited["coverage"], "partial_or_unavailable")
+                self.assertEqual(limited["counts"], {})
+            p.write_bytes(b"not a zip")
+            bad = guardian.research_outcome_summary(p)
+            self.assertEqual(bad["coverage"], "partial_or_unavailable")
+            self.assertTrue(bad["preserve_all"])
+            self.assertEqual(bad["counts"], {})
+
+    def test_archive_outcome_node_budget_does_not_claim_complete(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "many.zip"
+            with zipfile.ZipFile(p, "w") as z:
+                z.writestr("results.json", json.dumps([{"status": "POSITIVE"}] * 100))
+            with patch.object(guardian, "OUTCOME_NODES", 3):
+                report = guardian.research_outcome_summary(p)
+            self.assertEqual(report["coverage"], "partial_or_unavailable")
+            self.assertIn("node_budget", report["limits_or_errors"])
+            self.assertLessEqual(report["nodes_read"], 3)
+
+
+    def test_preserve_artifact_attaches_outcomes_after_verified_original(self):
+        import shutil
+        import zipfile
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / "source.zip"
+            with zipfile.ZipFile(source, "w") as z:
+                z.writestr("strategy.json", '{"verdict":"POSITIVE","strategy_id":"proof"}')
+            original = source.read_bytes()
+            uploaded = {}
+            def transport(*args, **kwargs):
+                if args[:2] == ("release", "upload"):
+                    path = Path(args[3])
+                    uploaded[path.name] = path.read_bytes()
+                if args[:2] == ("release", "download"):
+                    name = args[args.index("--pattern") + 1]
+                    dest = Path(args[args.index("--dir") + 1]) / name
+                    dest.write_bytes(uploaded[name])
+                return ""
+            def download(*args, **kwargs):
+                kwargs["stdout"].write(original)
+                return SimpleNamespace(returncode=0)
+            artifact = {"id": 123, "size_in_bytes": len(original)}
+            with patch.object(guardian, "api", return_value={"id": 9}), \
+                 patch.object(guardian, "paged", return_value=[]), \
+                 patch.object(guardian, "gh", side_effect=transport), \
+                 patch.object(guardian.subprocess, "run", side_effect=download):
+                receipt = guardian.preserve_artifact("owner/repo", artifact, "head")
+            self.assertTrue(receipt["round_trip_verified"])
+            self.assertEqual(receipt["research_outcomes"]["counts"], {"source_positive_label": 1})
+            self.assertEqual(uploaded["artifact-123.zip"], original)
+            self.assertEqual(json.loads(uploaded["artifact-123.json"]), receipt)
+            self.assertEqual(receipt["sha256"], guardian.sha256(source))
+
+            uploaded.clear()
+            with patch.object(guardian, "api", return_value={"id": 9}), \
+                 patch.object(guardian, "paged", return_value=[]), \
+                 patch.object(guardian, "gh", side_effect=transport), \
+                 patch.object(guardian.subprocess, "run", side_effect=download), \
+                 patch.object(guardian, "research_outcome_summary", side_effect=RuntimeError("test parser failure")):
+                receipt = guardian.preserve_artifact("owner/repo", artifact, "head")
+            self.assertTrue(receipt["round_trip_verified"])
+            self.assertEqual(receipt["research_outcomes"]["coverage"], "partial_or_unavailable")
+            self.assertEqual(uploaded["artifact-123.zip"], original)
+
+
 if __name__ == '__main__':
     unittest.main()
