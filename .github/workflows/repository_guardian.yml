@@ -4,7 +4,7 @@ on:
     - cron: '22 6 * * *'
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'fix/guardian-*']
     paths: ['scripts/repo_guardian.py', 'scripts/resource_probe.py', 'scripts/test_repo_guardian.py', '.github/workflows/repository_guardian.yml']
   pull_request:
     paths: ['scripts/repo_guardian.py', 'scripts/resource_probe.py', 'scripts/test_repo_guardian.py', '.github/workflows/repository_guardian.yml']

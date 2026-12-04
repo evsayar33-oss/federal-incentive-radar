@@ -9,11 +9,13 @@ import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import time
+import zipfile
 from datetime import datetime, timezone, timedelta
 from urllib.parse import quote
 
@@ -76,6 +78,12 @@ def archive_candidates(artifacts, now):
     return sorted((a for a in artifacts if not a.get("expired")
                    and utc(a["expires_at"]) <= now + timedelta(days=7)),
                   key=lambda a: (a["expires_at"], a["id"]))
+
+
+def archive_batch_limit(candidates, now):
+    """Prioritize imminent expiry, with a hard attempt and time budget."""
+    urgent = sum(utc(a["expires_at"]) <= now + timedelta(days=3) for a in candidates)
+    return min(60, max(20, urgent))
 
 
 def verify_copy(original, recovered, expected=None):
@@ -265,6 +273,93 @@ def threshold_alerts(metrics, policy, previous, now):
     return alerts
 
 
+def cache_inventory(caches, measured_bytes):
+    """Attribute disposable space without exposing keys or deleting any cache."""
+    families = ("setup-python", "full-grid-candles", "arena-data", "arena-pointer-v1",
+                "research", "market", "prices", "tier1", "f1", "scan", "v18",
+                "macro", "bist", "pip", "data", "cache")
+    groups, ids = {}, set()
+    for item in caches:
+        uid, size, key = item["id"], item["size_in_bytes"], item["key"]
+        if type(uid) is not int or uid in ids or type(size) is not int or size < 0 or not isinstance(key, str):
+            raise ValueError("Invalid or duplicated cache metadata")
+        ids.add(uid)
+        family = next((f for f in families if key.startswith(f + "-")), "other")
+        group = groups.setdefault(family, {"bytes": 0, "count": 0})
+        group["bytes"] += size
+        group["count"] += 1
+    total = sum(g["bytes"] for g in groups.values())
+    return {"listed_bytes": total, "listed_count": len(ids), "usage_bytes": measured_bytes,
+            "difference_bytes": measured_bytes - total,
+            "status": "MATCHED" if total == measured_bytes else "MEASUREMENTS_DIFFER",
+            "families": dict(sorted(groups.items()))}
+
+
+def archive_pairs(tag, assets):
+    """Select only complete Guardian-managed pairs with bounded download size."""
+    if not re.fullmatch(r"evidence-archive-[0-9]+", tag):
+        return []
+    names = {a["name"]: a for a in assets if a.get("state") == "uploaded"}
+    pairs = []
+    for name, asset in names.items():
+        match = re.fullmatch(r"artifact-([0-9]+)\.zip", name)
+        if not match or not 0 < asset["size"] <= 64 * MIB:
+            continue
+        artifact_id = int(match[1])
+        receipt = names.get(f"artifact-{artifact_id}.json")
+        if receipt and 0 < receipt["size"] <= MIB:
+            pairs.append({"artifact_id": artifact_id, "tag": tag, "zip": asset, "receipt": receipt})
+    return pairs
+
+
+def verify_archive_sample(repo, candidate, now):
+    """Download a real preserved ZIP and receipt; check identity, size and digest."""
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        for asset in (candidate["zip"], candidate["receipt"]):
+            gh("release", "download", candidate["tag"], "--repo", repo,
+               "--pattern", asset["name"], "--dir", temp)
+            path = root / asset["name"]
+            if path.stat().st_size != asset["size"]:
+                raise ValueError("Archive restore size mismatch")
+            if asset.get("digest") and asset["digest"] != "sha256:" + sha256(path):
+                raise ValueError("Archive asset digest mismatch")
+        receipt = json.loads((root / candidate["receipt"]["name"]).read_text())
+        path = root / candidate["zip"]["name"]
+        digest = sha256(path)
+        if (receipt["repository"] != repo or receipt["artifact"]["id"] != candidate["artifact_id"]
+                or receipt["release_tag"] != candidate["tag"] or receipt.get("round_trip_verified") is not True
+                or receipt["bytes"] != path.stat().st_size or receipt["sha256"] != digest
+                or not zipfile.is_zipfile(path)):
+            raise ValueError("Archive restore receipt or ZIP mismatch")
+        return {"status": "VERIFIED", "artifact_id": candidate["artifact_id"],
+                "tag": candidate["tag"], "verified_at": now.isoformat(),
+                "bytes": path.stat().st_size, "sha256": digest}
+
+
+def restore_sample(repo, candidates, previous, now, start, errors):
+    """Rotate one small archive per week. Retry failed samples on the next pass."""
+    if not candidates:
+        return {"status": "NO_ELIGIBLE", "eligible_count": 0}
+    candidates = sorted(candidates, key=lambda a: a["artifact_id"])
+    old = (previous or {}).get("archive_restore", {})
+    prior_id = old.get("artifact_id", -1)
+    if old.get("status") == "VERIFIED" and any(a["artifact_id"] == prior_id for a in candidates):
+        if now - utc(old["verified_at"]) < timedelta(days=7):
+            return {**old, "eligible_count": len(candidates)}
+    candidate = next((a for a in candidates if a["artifact_id"] == prior_id), None) if old.get("status") == "FAILED" else None
+    if candidate is None:
+        candidate = next((a for a in candidates if a["artifact_id"] > prior_id), candidates[0])
+    if time.monotonic() - start > 540:
+        return {**old, "status": "DEFERRED_TIME_BUDGET", "eligible_count": len(candidates)}
+    try:
+        return {**verify_archive_sample(repo, candidate, now), "eligible_count": len(candidates)}
+    except Exception as exc:
+        errors.append(f"archive restore {candidate['artifact_id']}: {type(exc).__name__}; verification failed")
+        return {"status": "FAILED", "artifact_id": candidate["artifact_id"],
+                "tag": candidate["tag"], "eligible_count": len(candidates)}
+
+
 def audit(repo, apply=False, archive=True):
     now = datetime.now(timezone.utc)
     start = time.monotonic()
@@ -290,6 +385,8 @@ def audit(repo, apply=False, archive=True):
             value = operation()
             if label == "cache":
                 metrics["cache_bytes"] = value["active_caches_size_in_bytes"]
+                report["cache_inventory"] = cache_inventory(
+                    paged(f"repos/{repo}/actions/caches", "actions_caches"), metrics["cache_bytes"])
             elif label == "artifacts":
                 active = [a for a in value if not a["expired"]]
                 metrics["artifact_bytes"] = sum(a["size_in_bytes"] for a in active)
@@ -301,13 +398,18 @@ def audit(repo, apply=False, archive=True):
                 candidates = [a for a in archive_candidates(active, now) if a['id'] not in archived_ids]
                 completed = 0
                 if apply and archive:
-                    for artifact in candidates:
-                        if time.monotonic() - start > 300 or completed >= 20:
+                    limit = archive_batch_limit(candidates, now)
+                    for attempts, artifact in enumerate(candidates):
+                        if time.monotonic() - start > 300 or attempts >= limit:
                             break
                         if artifact["size_in_bytes"] > 512 * MIB:
                             errors.append(f"artifact {artifact['id']}: exceeds 512 MiB archive worker limit")
                             continue
-                        receipt = preserve_artifact(repo, artifact, head["sha"])
+                        try:
+                            receipt = preserve_artifact(repo, artifact, head["sha"])
+                        except Exception as exc:
+                            errors.append(f"artifact {artifact['id']}: {type(exc).__name__}; not archived")
+                            continue
                         report["archives"].append({"id": artifact["id"], "tag": receipt["release_tag"]})
                         completed += 1
                 report["archive_candidates"] = len(candidates)
@@ -319,6 +421,8 @@ def audit(repo, apply=False, archive=True):
                 report["workflow_states"] = {w["path"]: w["state"] for w in value}
         except Exception as exc:
             errors.append(f"{label}: {type(exc).__name__}; audit incomplete")
+    restore_candidates = []
+    release_inventory_complete = True
     try:
         releases = paged(f"repos/{repo}/releases")
         metrics['release_count'] = len(releases)
@@ -326,6 +430,7 @@ def audit(repo, apply=False, archive=True):
         for release in releases:
             assets = paged(f"repos/{repo}/releases/{release['id']}/assets")
             metrics['release_asset_bytes'] += sum(a['size'] for a in assets)
+            restore_candidates.extend(archive_pairs(release['tag_name'], assets))
             if len(assets) >= 900:
                 alerts.append(f"Release {release['tag_name']}: {len(assets)} assets; split before 1000")
             if release['tag_name'] == 'research-state-v1':
@@ -351,6 +456,12 @@ def audit(repo, apply=False, archive=True):
                         alerts.append('Checkpoint compressed size exceeds bounded audit download; inspect ledger')
     except Exception as exc:
         errors.append(f"release capacity: {type(exc).__name__}")
+        release_inventory_complete = False
+    if apply and archive and release_inventory_complete:
+        report["archive_restore"] = restore_sample(repo, restore_candidates, previous, now, start, errors)
+    else:
+        report["archive_restore"] = {**(previous or {}).get("archive_restore", {}),
+                                     "status": "DEFERRED_INCOMPLETE" if not release_inventory_complete else "NOT_REQUESTED"}
     limits = {"repository_bytes": 700 * MIB, "artifact_bytes": 400 * MIB, "cache_bytes": 8 * GIB,
               'checkpoint_uncompressed_bytes': 576 * MIB}
     report["operational_warning_budgets"] = limits
