@@ -61,7 +61,8 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
     old = store.read("invest_events")
     old_ids = set(old["event_id"].astype(str)) if not old.empty else set()
     try:
-        df = corp_invest.fetch(since)
+        scan = corp_invest.scan(since)
+        df = scan.rows
         _store_events(df)
         new = df[~df["event_id"].astype(str).isin(old_ids)] if not df.empty else df
         # Relationship evidence is separate from historical investment-alpha evidence.
@@ -77,7 +78,16 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
                 status["economic_intelligence"] = {"ok": False, "error": type(graph_exc).__name__}
 
         if status is not None:
-            status["corp_invest"] = {"ok": True, "rows": len(df), "new": len(new), "sec": round(time.time() - t0, 1)}
+            status["corp_invest"] = {
+                "ok": scan.complete, "rows": len(df), "new": len(new), "sec": round(time.time() - t0, 1),
+                "queries_ok": scan.queries_ok, "queries_failed": scan.queries_failed,
+                "queries_skipped": scan.skipped,
+            }
+            if not scan.complete:
+                status["corp_invest"]["error"] = scan.reason
+        if not scan.complete:
+            log.warning("corp_invest taraması eksik: %s (%d/%d sorgu başarılı)",
+                        scan.reason, scan.queries_ok, scan.planned)
         return new
     except Exception as exc:
         log.error("corp_invest başarısız: %s", exc)
@@ -106,13 +116,19 @@ def backfill(years: float = 5.0, budget_minutes: float = 40.0) -> dict:
             out["stopped_early"] = True
             break
         try:
-            n = _store_events(corp_invest.fetch(a, b))
+            scan = corp_invest.scan(a, b)
+            n = _store_events(scan.rows)
         except Exception as exc:
             out["errors"].append(f"{a}: {str(exc)[:120]}")
-            continue
+            out["stopped_early"] = True
+            break
+        out["events"] += n
+        if not scan.complete:
+            out["errors"].append(f"{a}: {scan.reason} ({scan.queries_ok}/{scan.planned})")
+            out["stopped_early"] = True
+            break
         store.append("invest_progress", pd.DataFrame([{"start": a.isoformat(), "end": b.isoformat(), "events": n, "qhash": qh}]))
         out["windows_done"] += 1
-        out["events"] += n
     return out
 
 

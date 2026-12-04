@@ -9,10 +9,12 @@ from __future__ import annotations
 import logging
 import re
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from datetime import date, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import pandas as pd
+import requests
 
 from .. import http, schema, store
 from ..entity import Matcher
@@ -59,7 +61,11 @@ def split_title(title: str) -> tuple[str, str]:
 
 def parse_rss(xml_text: str, query: str, universe_matcher: Matcher | None, min_usd: float) -> list[dict]:
     rows = []
-    for it in ET.fromstring(xml_text).iter("item"):
+    root = ET.fromstring(xml_text)
+    channel = root.find("channel") if root.tag == "rss" else None
+    if channel is None:
+        raise ValueError("Google News returned no RSS channel")
+    for it in channel.iter("item"):
         title, publisher = split_title(it.findtext("title") or "")
         amount = parse_amount(title)
         m = VERB_RE.match(title)
@@ -99,25 +105,65 @@ def _matcher() -> Matcher | None:
     return Matcher(uni) if not uni.empty else None
 
 
-def fetch(since: date, until: date | None = None) -> pd.DataFrame:
+@dataclass(frozen=True)
+class Scan:
+    rows: pd.DataFrame
+    planned: int
+    queries_ok: int
+    queries_failed: int
+    reason: str | None = None
+
+    @property
+    def complete(self) -> bool:
+        return self.reason is None and self.queries_ok == self.planned and self.planned > 0
+
+    @property
+    def skipped(self) -> int:
+        return self.planned - self.queries_ok - self.queries_failed
+
+
+def scan(since: date, until: date | None = None) -> Scan:
     cfg = sources()["corp_invest"]
+    queries = cfg["queries"]
     matcher = _matcher()
-    if matcher is None:
-        log.info("Evren tablosu yok; büyük yatırım kaynağı atlandı (haftalık çalışma evreni oluşturur).")
-        return schema.frame([])
+    if matcher is None or not queries:
+        reason = "universe_unavailable" if matcher is None else "no_queries_configured"
+        return Scan(schema.frame([]), len(queries), 0, 0, reason)
     rows: list[dict] = []
     until = until or date.today()
-    failed = 0
-    for q in cfg["queries"]:
+    failed = succeeded = streak = 0
+    reason = None
+    for q in queries:
         # +1 gün: before: sınırı dışlayıcıdır
         query = f"{q} after:{since.isoformat()} before:{(until + timedelta(days=1)).isoformat()}"
         try:
+            # One request per query. A rate limit must stop this scan rather
+            # than cause retries or further requests to the same endpoint.
             r = http.request("GET", GNEWS, params={"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"},
-                             browser=True, retries=1, timeout=30)
+                             browser=True, retries=0, timeout=30)
             rows.extend(parse_rss(r.text, q, matcher, float(cfg["min_usd"])))
-        except Exception as exc:
+        except (requests.RequestException, ET.ParseError, ValueError) as exc:
             failed += 1
+            resp = getattr(exc, "response", None)
+            code = resp.status_code if resp is not None else None
             log.warning("Büyük yatırım sorgusu başarısız (%s): %s", q, str(exc)[:160])
-    if failed == len(cfg["queries"]):   # sessizce "0 satır" demesin; durum raporunda hata görünsün
-        raise RuntimeError("Tüm büyük yatırım sorguları başarısız")
-    return schema.frame(rows)
+            if code in (403, 429):
+                reason = "provider_rate_limited" if code == 429 else "provider_forbidden"
+                break
+            streak += 1
+            if streak >= 2:
+                reason = "consecutive_provider_failures"
+                break
+        else:
+            succeeded += 1
+            streak = 0
+    return Scan(schema.frame(rows), len(queries), succeeded, failed,
+                reason or ("incomplete_queries" if failed else None))
+
+
+def fetch(since: date, until: date | None = None) -> pd.DataFrame:
+    """Compatibility entry point for callers that require a complete scan."""
+    result = scan(since, until)
+    if not result.complete:
+        raise RuntimeError(f"Büyük yatırım taraması eksik: {result.reason}")
+    return result.rows
