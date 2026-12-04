@@ -52,6 +52,42 @@ def _store_events(df: pd.DataFrame) -> int:
     return len(df)
 
 
+def _without_issuer_overlap(rows: pd.DataFrame, previous: pd.DataFrame, *, issuer_rows: bool) -> pd.DataFrame:
+    """Compare only overlapping publications, never project amounts across years."""
+    from .sources.issuer_capex import SOURCE, release_url
+    if rows.empty or previous.empty or "source" not in previous:
+        return rows
+    if not issuer_rows:
+        previous = previous.loc[previous["source"] == SOURCE]
+    if previous.empty:
+        return rows
+
+    def identity(row):
+        try:
+            category = json.loads(row.get("extra") or "{}").get("category")
+            amount = float(row.get("amount_usd"))
+            day = date.fromisoformat(str(row.get("date"))[:10])
+        except (AttributeError, TypeError, ValueError):
+            return None
+        if not category or pd.isna(amount) or not row.get("tickers"):
+            return None
+        return str(row["tickers"]), amount, category, day
+
+    seen_links = {url for row in previous.to_dict("records")
+                  if (url := release_url(str(row.get("url") or "")))}
+    points = {point for row in previous.to_dict("records") if (point := identity(row))}
+    keep = []
+    for row in rows.to_dict("records"):
+        url = release_url(str(row.get("url") or ""))
+        point = identity(row)
+        nearby = point is not None and any(
+            (*point[:3], point[3] + timedelta(days=offset)) in points
+            for offset in range(-3, 4)
+        )
+        keep.append(url not in seen_links and not nearby)
+    return rows.loc[keep].copy()
+
+
 def collect(since: date, status: dict | None = None) -> pd.DataFrame:
     """Canlı toplama: yeni büyük yatırım haberlerini 'invest_events' tablosuna ekler."""
     from .sources import corp_invest
@@ -62,7 +98,21 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
     old_ids = set(old["event_id"].astype(str)) if not old.empty else set()
     try:
         scan = corp_invest.scan(since)
-        df = scan.rows
+        df = _without_issuer_overlap(scan.rows, old, issuer_rows=False)
+        issuer_summary = None
+        if not scan.complete:
+            from .sources import issuer_capex
+            try:
+                issuer_rows, issuer_summary = issuer_capex.scan(since, float(cfg()["min_usd"]))
+                issuer_rows = _without_issuer_overlap(
+                    issuer_rows, pd.concat([old, df], ignore_index=True), issuer_rows=True)
+                issuer_summary["unique_rows"] = len(issuer_rows)
+                if not issuer_rows.empty:
+                    df = pd.concat([df, issuer_rows], ignore_index=True)
+            except Exception as exc:
+                # A fallback outage must not discard the primary rows already collected.
+                log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
+                issuer_summary = {"queried": True, "error": type(exc).__name__}
         _store_events(df)
         new = df[~df["event_id"].astype(str).isin(old_ids)] if not df.empty else df
         # Relationship evidence is separate from historical investment-alpha evidence.
@@ -85,6 +135,7 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
             }
             if not scan.complete:
                 status["corp_invest"]["error"] = scan.reason
+                status["corp_invest"]["issuer_fallback"] = issuer_summary
         if not scan.complete:
             log.warning("corp_invest taraması eksik: %s (%d/%d sorgu başarılı)",
                         scan.reason, scan.queries_ok, scan.planned)
@@ -109,6 +160,7 @@ def backfill(years: float = 5.0, budget_minutes: float = 40.0) -> dict:
     if not prog.empty and "qhash" in prog:
         done = set(prog.loc[prog["qhash"].astype(str) == qh, "start"].astype(str))
     out = {"windows_done": 0, "events": 0, "stopped_early": False, "errors": []}
+    archived_issuer = store.read("invest_events")
     for a, b in windows(start, end, 31):
         if a.isoformat() in done:
             continue
@@ -117,7 +169,8 @@ def backfill(years: float = 5.0, budget_minutes: float = 40.0) -> dict:
             break
         try:
             scan = corp_invest.scan(a, b)
-            n = _store_events(scan.rows)
+            rows = _without_issuer_overlap(scan.rows, archived_issuer, issuer_rows=False)
+            n = _store_events(rows)
         except Exception as exc:
             out["errors"].append(f"{a}: {str(exc)[:120]}")
             out["stopped_early"] = True
