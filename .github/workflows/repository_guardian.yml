@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'fix/guardian-*']
-    paths: ['scripts/repo_guardian.py', 'scripts/resource_probe.py', 'scripts/test_repo_guardian.py', '.github/workflows/repository_guardian.yml']
+    paths: ['scripts/repo_guardian.py', 'scripts/resource_probe.py', 'scripts/test_repo_guardian.py', 'scripts/critical_incidents.py', 'scripts/test_critical_incidents.py', '.github/workflows/critical_incidents.yml', '.github/workflows/repository_guardian.yml']
   pull_request:
-    paths: ['scripts/repo_guardian.py', 'scripts/resource_probe.py', 'scripts/test_repo_guardian.py', '.github/workflows/repository_guardian.yml']
+    paths: ['scripts/repo_guardian.py', 'scripts/resource_probe.py', 'scripts/test_repo_guardian.py', 'scripts/critical_incidents.py', 'scripts/test_critical_incidents.py', '.github/workflows/critical_incidents.yml', '.github/workflows/repository_guardian.yml']
 permissions:
   contents: read
 concurrency:
@@ -25,6 +25,7 @@ jobs:
         continue-on-error: true
         run: python3 scripts/resource_probe.py start
       - run: python3 scripts/test_repo_guardian.py
+      - run: python3 scripts/test_critical_incidents.py
       - name: Report runner capacity
         if: always()
         continue-on-error: true
@@ -36,6 +37,9 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: critical-incidents
+      cancel-in-progress: false
     permissions:
       contents: write
       actions: write
@@ -48,9 +52,19 @@ jobs:
         continue-on-error: true
         run: python3 scripts/resource_probe.py start
       - name: Measure capacity, preserve expiring evidence and recover inactivity
+        id: guardian
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/repo_guardian.py --apply
+      - name: Record persistent critical audit incidents
+        if: always() && (steps.guardian.outcome == 'success' || steps.guardian.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GUARDIAN_OUTCOME: ${{ steps.guardian.outcome }}
+          CRITICAL_REPORT_MODE: telegram
+          CRITICAL_TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CRITICAL_TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/critical_incidents.py --guardian
       - name: Report runner capacity
         if: always()
         continue-on-error: true
