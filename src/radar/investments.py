@@ -52,6 +52,18 @@ def _store_events(df: pd.DataFrame) -> int:
     return len(df)
 
 
+def _without_issuer_overlap(rows: pd.DataFrame, previous: pd.DataFrame, *, issuer_rows: bool) -> pd.DataFrame:
+    """Conservatively suppress cross-source duplicates without changing old evidence."""
+    from .sources.issuer_capex import SOURCE
+    if rows.empty or previous.empty or not {"tickers", "amount_usd", "source"}.issubset(previous.columns):
+        return rows
+    if not issuer_rows:
+        previous = previous.loc[previous["source"] == SOURCE]
+    observed = {(str(t), float(a)) for t, a in zip(previous["tickers"], pd.to_numeric(previous["amount_usd"], errors="coerce"))
+                if pd.notna(a)}
+    return rows.loc[[(str(t), float(a)) not in observed for t, a in zip(rows["tickers"], rows["amount_usd"])]].copy()
+
+
 def collect(since: date, status: dict | None = None) -> pd.DataFrame:
     """Canlı toplama: yeni büyük yatırım haberlerini 'invest_events' tablosuna ekler."""
     from .sources import corp_invest
@@ -62,7 +74,21 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
     old_ids = set(old["event_id"].astype(str)) if not old.empty else set()
     try:
         scan = corp_invest.scan(since)
-        df = scan.rows
+        df = _without_issuer_overlap(scan.rows, old, issuer_rows=False)
+        issuer_summary = None
+        if not scan.complete:
+            from .sources import issuer_capex
+            try:
+                issuer_rows, issuer_summary = issuer_capex.scan(since, float(cfg()["min_usd"]))
+                issuer_rows = _without_issuer_overlap(
+                    issuer_rows, pd.concat([old, df], ignore_index=True), issuer_rows=True)
+                issuer_summary["unique_rows"] = len(issuer_rows)
+                if not issuer_rows.empty:
+                    df = pd.concat([df, issuer_rows], ignore_index=True)
+            except Exception as exc:
+                # A fallback outage must not discard the primary rows already collected.
+                log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
+                issuer_summary = {"queried": True, "error": type(exc).__name__}
         _store_events(df)
         new = df[~df["event_id"].astype(str).isin(old_ids)] if not df.empty else df
         # Relationship evidence is separate from historical investment-alpha evidence.
@@ -85,6 +111,7 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
             }
             if not scan.complete:
                 status["corp_invest"]["error"] = scan.reason
+                status["corp_invest"]["issuer_fallback"] = issuer_summary
         if not scan.complete:
             log.warning("corp_invest taraması eksik: %s (%d/%d sorgu başarılı)",
                         scan.reason, scan.queries_ok, scan.planned)
@@ -109,6 +136,7 @@ def backfill(years: float = 5.0, budget_minutes: float = 40.0) -> dict:
     if not prog.empty and "qhash" in prog:
         done = set(prog.loc[prog["qhash"].astype(str) == qh, "start"].astype(str))
     out = {"windows_done": 0, "events": 0, "stopped_early": False, "errors": []}
+    archived_issuer = store.read("invest_events")
     for a, b in windows(start, end, 31):
         if a.isoformat() in done:
             continue
@@ -117,7 +145,8 @@ def backfill(years: float = 5.0, budget_minutes: float = 40.0) -> dict:
             break
         try:
             scan = corp_invest.scan(a, b)
-            n = _store_events(scan.rows)
+            rows = _without_issuer_overlap(scan.rows, archived_issuer, issuer_rows=False)
+            n = _store_events(rows)
         except Exception as exc:
             out["errors"].append(f"{a}: {str(exc)[:120]}")
             out["stopped_early"] = True
