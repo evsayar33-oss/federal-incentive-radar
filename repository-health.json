@@ -1,8 +1,8 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-04T17:34:50.987277+00:00",
+  "observed_at": "2026-12-04T20:14:40.151513+00:00",
   "metrics": {
-    "repository_bytes": 80338944,
+    "repository_bytes": 80360448,
     "cache_bytes": 524617678,
     "artifact_bytes": 99089,
     "artifact_count": 24,
@@ -32,6 +32,7 @@
   "workflow_states": {
     ".github/workflows/alpha_discovery.yml": "active",
     ".github/workflows/ci.yml": "active",
+    ".github/workflows/critical_incidents.yml": "active",
     ".github/workflows/h083_expansion.yml": "active",
     ".github/workflows/h083_forward.yml": "active",
     ".github/workflows/h083_recovery.yml": "active",
