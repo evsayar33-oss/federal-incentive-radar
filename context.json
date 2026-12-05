@@ -1,0 +1,40 @@
+{
+  "run_id": "2026-12-03T13:25_midday",
+  "asof": "2026-12-03",
+  "regime": {
+    "series": "EPUFISCAL",
+    "last": 272.0676071438,
+    "z": 0.35,
+    "mult": 0.972
+  },
+  "dts_multipliers": {
+    "Information Technology": 0.825,
+    "Energy": 0.903,
+    "Industrials": 0.8674999999999999,
+    "Materials": 0.832,
+    "Utilities": 1.142,
+    "Health Care": 1.0379999999999998,
+    "Financials": 1.0,
+    "Consumer Discretionary": 1.0,
+    "Consumer Staples": 0.8325,
+    "Communication Services": 1.0,
+    "Real Estate": 1.25
+  },
+  "version": "2.0.0",
+  "spillover": "açık (BEA I-O)",
+  "drift": {
+    "psi": 0.2525,
+    "flag": true,
+    "rising_programs": {
+      "clean_power": 0.109,
+      "infrastructure": 0.041,
+      "ai_quantum": 0.021
+    }
+  },
+  "telegram": {
+    "enabled": true,
+    "notify_statuses": [
+      "proven"
+    ]
+  }
+}
