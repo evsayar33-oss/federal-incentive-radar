@@ -81,10 +81,45 @@ class Incidents(unittest.TestCase):
         state,i = c.guardian_transition(state,REPO,"14",True,NOW)
         self.assertEqual(i["state"],"RESOLVED")
         self.assertEqual(state["failures"],0)
+    def test_guardian_ignores_out_of_order_reruns(self):
+        transition = c.guardian_transition
+        state, _ = transition({}, REPO, "11", False, NOW, run_number=1)
+        state, incident = transition(state, REPO, "12", False, NOW, run_number=2)
+        self.assertIsNotNone(incident)
+        self.assertEqual(transition(state, REPO, "11", True, NOW, run_number=1), (state, None))
+        latest, _ = transition(state, REPO, "13", True, NOW, run_number=3)
+        self.assertEqual(transition(latest, REPO, "12", False, NOW, run_number=2), (latest, None))
+        self.assertEqual(latest["failures"], 0)
+
+    def test_guardian_accepts_state_without_run_number(self):
+        transition = c.guardian_transition
+        state, _ = transition({}, REPO, "11", False, NOW)
+        latest, incident = transition(state, REPO, "12", False, NOW, run_number=2)
+        self.assertEqual(latest["last_run_number"], 2)
+        self.assertEqual(incident["reason"], "GUARDIAN_FAILED")
+
     def test_inbox_only_data_paths(self):
         event = {"ref":"refs/heads/ops-critical","commits":[{"added":[c.PREFIX+IDENT+".json","scripts/x.py"]}]}
-        self.assertEqual(c.inbox_paths(event),[c.PREFIX+IDENT+".json"])
-        with self.assertRaises(ValueError): c.inbox_paths(dict(event,ref="refs/heads/main"))
+        self.assertEqual(c.inbox_paths(event, REPO),[c.PREFIX+IDENT+".json"])
+        with self.assertRaises(ValueError): c.inbox_paths(dict(event,ref="refs/heads/main"), REPO)
+
+    def test_inbox_resolves_omitted_push_file_lists(self):
+        sha = "b" * 40
+        path = c.PREFIX + IDENT + ".json"
+        event = {"ref": "refs/heads/ops-critical", "commits": [{"id": sha}]}
+        files = [{"filename": path, "status": "modified"},
+                 {"filename": c.PREFIX + "c" * 24 + ".json", "status": "removed"},
+                 {"filename": "other.json", "status": "added"}]
+        with patch.object(c.guardian, "paged", return_value=files) as paged:
+            self.assertEqual(c.inbox_paths(event, REPO), [path])
+        paged.assert_called_once_with(f"repos/{REPO}/commits/{sha}", "files")
+
+    def test_inbox_rejects_invalid_commit_without_querying_api(self):
+        event = {"ref": "refs/heads/ops-critical", "commits": [{"id": "../main"}]}
+        with patch.object(c.guardian, "paged") as paged:
+            with self.assertRaisesRegex(ValueError, "invalid inbox commit"):
+                c.inbox_paths(event, REPO)
+        paged.assert_not_called()
     def test_telegram_failure_sanitized(self):
         with patch.object(c,"urlopen",side_effect=TimeoutError("secret token")):
             self.assertEqual(c.telegram(incident(),"123:x","123"),("UNKNOWN",None))

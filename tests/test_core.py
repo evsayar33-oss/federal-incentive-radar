@@ -768,6 +768,22 @@ def test_trade_position_size_and_montecarlo():
     assert mc["mc_dd95"] > 0 and mc["mc_p05"] < 0
 
 
+def test_trade_risk_limits_and_initial_drawdown():
+    import numpy as np
+    from radar import trade as T
+
+    for overrides in ({"equity": 0}, {"risk_pct": 0}, {"max_pos_pct": 0}, {"equity": -1000}):
+        assert T.position_size(100, 95, **overrides)["shares"] == 0
+    assert T.position_size(100, float("nan"))["shares"] == 0
+    assert T.position_size(100, 0)["shares"] == 0
+
+    loss = -0.5
+    result = T.monte_carlo(np.full(20, loss), n_sims=10, trades=1)
+    expected_drawdown = -loss * float(T.cfg()["risk_per_trade"])
+    assert np.isclose(result["mc_p05"], -expected_drawdown)
+    assert np.isclose(result["mc_dd95"], expected_drawdown)
+
+
 def test_trade_breakout_noise_not_proven():
     import numpy as np
     import pandas as pd

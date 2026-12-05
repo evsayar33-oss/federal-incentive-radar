@@ -6,6 +6,7 @@ Streamlit uygulaması aynı dosyaları raw.githubusercontent.com üzerinden okur
 from __future__ import annotations
 
 import json
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -90,8 +91,15 @@ def load_json(name: str, default=None):
 
 def save_json(name: str, obj) -> None:
     p = store_dir() / f"{name}.json"
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2, default=str)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=p.parent,
+                                     prefix=f".{p.name}.", delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(obj, stream, ensure_ascii=False, indent=2, default=str)
+            stream.close()
+            temporary.replace(p)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def utcnow() -> datetime:

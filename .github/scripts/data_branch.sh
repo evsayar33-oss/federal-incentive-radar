@@ -5,14 +5,21 @@
 set -euo pipefail
 CMD="${1:-}"
 BRANCH="${DATA_BRANCH:-data}"
-git config --global user.name "radar-bot"
-git config --global user.email "radar-bot@users.noreply.github.com"
+git config --local user.name "radar-bot"
+git config --local user.email "radar-bot@users.noreply.github.com"
+REF="refs/heads/$BRANCH"
 
 setup() {
-  if git fetch --depth=1 origin "$BRANCH" 2>/dev/null; then
+  if git fetch --depth=1 origin "$REF"; then
     git worktree add -f store FETCH_HEAD --detach
     git -C store rev-parse HEAD > .data_base_sha
   else
+    local remote_status=0
+    git ls-remote --exit-code --heads origin "$REF" >/dev/null || remote_status=$?
+    if [[ "$remote_status" != 2 ]]; then
+      echo "Veri dalının bulunmadığı doğrulanamadı. Mevcut veri korunuyor." >&2
+      return 1
+    fi
     echo "'$BRANCH' dalı yok, yeni oluşturulacak."
     git worktree add -f --detach store
     (cd store && git rm -rq . 2>/dev/null || true && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +)
@@ -29,18 +36,33 @@ snapshot() {
 }
 
 publish() {
-  local base; base="$(cat .data_base_sha 2>/dev/null || true)"
+  local base next
+  base="$(cat .data_base_sha)"
   snapshot
   for i in 1 2 3 4; do
-    if git -C store push --force-with-lease="$BRANCH:$base" origin "HEAD:refs/heads/$BRANCH"; then
+    if git -C store push --force-with-lease="$REF:$base" origin "HEAD:$REF"; then
       echo "Yayımlandı."; return 0
     fi
-    echo "Dal değişmiş (muhtemelen yeni etiket). Etiketler birleştirilip tekrar deneniyor ($i)..."
-    git -C store fetch --depth=1 origin "$BRANCH"
-    base="$(git -C store rev-parse FETCH_HEAD)"
-    mkdir -p store/labels
-    git -C store show FETCH_HEAD:labels/labels.jsonl > store/labels/labels.jsonl 2>/dev/null || true
-    (cd store && git add -A && git commit -q --amend -m "data snapshot ${RUN_LABEL:-run} (merged labels)")
+    git -C store fetch --depth=1 origin "$REF"
+    next="$(git -C store rev-parse FETCH_HEAD)"
+    if [[ "$next" == "$(git -C store rev-parse HEAD)" ]]; then
+      echo "Yayın uzaktaki dalda doğrulandı."; return 0
+    fi
+    if [[ "$next" != "$base" ]]; then
+      if [[ -z "$base" ]] || ! git -C store diff --quiet "$base" "$next" -- . ':(exclude)labels/labels.jsonl'; then
+        echo "Veri dalı eşzamanlı olarak değişti. Yeni verinin üzerine yazılmadı." >&2
+        return 1
+      fi
+      if git -C store cat-file -e "$next:labels/labels.jsonl" 2>/dev/null; then
+        mkdir -p store/labels
+        git -C store show "$next:labels/labels.jsonl" > store/labels/labels.jsonl
+      else
+        rm -f store/labels/labels.jsonl
+      fi
+      git -C store add -A
+      git -C store commit -q --amend -m "data snapshot ${RUN_LABEL:-run} (merged labels)"
+      base="$next"
+    fi
     sleep $((i * 3))
   done
   echo "Yayımlama başarısız."; return 1
