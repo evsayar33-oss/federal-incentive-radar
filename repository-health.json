@@ -1,11 +1,11 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-05T14:42:17.828302+00:00",
+  "observed_at": "2026-12-05T15:47:12.918829+00:00",
   "metrics": {
-    "repository_bytes": 80381952,
+    "repository_bytes": 80392192,
     "cache_bytes": 524617678,
-    "artifact_bytes": 106592,
-    "artifact_count": 25,
+    "artifact_bytes": 115101,
+    "artifact_count": 26,
     "release_count": 6,
     "release_asset_bytes": 222081564
   },
