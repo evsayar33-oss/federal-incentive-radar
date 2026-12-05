@@ -74,16 +74,25 @@ jobs:
             --ledger "$MESH_LEDGER_ROOT/observations/strategy_mesh/observations.jsonl" \
             --out out/native_mesh "${ARGS[@]}"
           cat out/native_mesh/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Read verified USD regime research reference (no trade authority)
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          python3 scripts/usd_regime_reference.py --repo 'federal-incentive-radar' \
+            --out out/native_mesh/usd_regime_reference.json \
+            --ledger "$MESH_LEDGER_ROOT/observations/strategy_mesh/usd_regime_refs.jsonl" >> "$GITHUB_STEP_SUMMARY"
       - name: Append only hashed research evidence in isolated branch
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
           ROOT="$MESH_LEDGER_ROOT"
-          test -f "$ROOT/observations/strategy_mesh/observations.jsonl" || exit 0
+          test -f "$ROOT/observations/strategy_mesh/observations.jsonl" || test -f "$ROOT/observations/strategy_mesh/usd_regime_refs.jsonl" || exit 0
           git -C "$ROOT" config user.name 'github-actions[bot]'
           git -C "$ROOT" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$ROOT" add observations/strategy_mesh/observations.jsonl
+          for f in observations/strategy_mesh/observations.jsonl observations/strategy_mesh/usd_regime_refs.jsonl; do
+            if test -f "$ROOT/$f"; then git -C "$ROOT" add "$f"; fi
+          done
           if git -C "$ROOT" diff --cached --quiet; then
             echo 'NO_NEW_SOURCE_OBSERVATIONS' >> "$GITHUB_STEP_SUMMARY"
           else

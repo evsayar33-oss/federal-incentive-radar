@@ -1,0 +1,27 @@
+name: USD regime reference integrity (NO ORDERS)
+on:
+  push:
+    branches: ['fix/usd-fiscal-*']
+    paths:
+      - 'scripts/usd_regime_reference.py'
+      - 'scripts/test_usd_regime_reference.py'
+      - '.github/workflows/usd_reference_ci.yml'
+      - '.github/workflows/native_strategy_research.yml'
+  pull_request:
+    paths:
+      - 'scripts/usd_regime_reference.py'
+      - 'scripts/test_usd_regime_reference.py'
+      - '.github/workflows/usd_reference_ci.yml'
+      - '.github/workflows/native_strategy_research.yml'
+permissions:
+  contents: read
+jobs:
+  reference-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python3 -m unittest discover -s scripts -p test_usd_regime_reference.py -v
