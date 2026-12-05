@@ -58,12 +58,18 @@ def _has_close_receipt(report: dict, day: str) -> bool:
 
 
 def scheduled_slot_status(slot: str, state: dict, receipt: dict, now: datetime,
-                          nyse_session=None) -> str:
+                          nyse_session=None, *, queued_at: datetime | None = None) -> str:
     """Bind the schedule to one task and never substitute a different slot."""
     if now.tzinfo is None:
         raise ValueError("Radar schedule requires an aware timestamp")
     cfg = sources()["schedule"]
-    now = now.astimezone(ZoneInfo(cfg["timezone"]))
+    tz = ZoneInfo(cfg["timezone"])
+    now = now.astimezone(tz)
+    if queued_at is not None:
+        if queued_at.tzinfo is None:
+            raise ValueError("Radar trigger requires an aware timestamp")
+        if queued_at.astimezone(tz).date() != now.date() or queued_at > now + timedelta(minutes=5):
+            return "STALE_TRIGGER"
     day = now.date().isoformat()
     if now.weekday() >= 5:
         return "CLOSED"
@@ -81,11 +87,21 @@ def scheduled_slot_status(slot: str, state: dict, receipt: dict, now: datetime,
         # Calendar proof is separate from the local-clock window.
         if pd.Timestamp(now) <= nyse_session.iloc[0]["market_close"]:
             return "OUTSIDE_WINDOW"
+        # A queued close may run late. Use the actual observation time and
+        # accept only today's NYSE session, with exact-date price verification.
+        return "DUE" if now >= start else "OUTSIDE_WINDOW"
     elif slot in state.get("slots_done", {}).get(day, []):
         return "CURRENT"
     if not start <= now <= start + timedelta(minutes=entry["window_minutes"]):
         return "OUTSIDE_WINDOW"
     return "DUE"
+
+
+def slot_outputs(**values: str) -> None:
+    if path := os.environ.get("GITHUB_OUTPUT"):
+        with open(path, "a", encoding="utf-8") as output:
+            for name, value in values.items():
+                output.write(f"{name}={value}\n")
 
 
 def close_price_receipt(price_frame: pd.DataFrame, session: date) -> dict:
@@ -445,15 +461,17 @@ def cmd_slot(args) -> None:
             raise ValueError("Scheduled Radar requires a named slot and cannot be forced")
         slot = args.slot
         report = store.load_json("last_run") if slot == "close" else {}
-        outcome = scheduled_slot_status(slot, state, report, now_utc)
+        queued = os.environ.get("RADAR_QUEUED_AT")
+        queued_at = datetime.fromisoformat(queued) if queued else None
+        outcome = scheduled_slot_status(slot, state, report, now_utc, queued_at=queued_at)
         log.info("Radar scheduled slot %s: %s (%s)", slot, outcome, now_et.date())
+        slot_outputs(slot=slot, schedule_status=outcome, session=now_et.date().isoformat(),
+                     started_at=now_et.isoformat(timespec="seconds"))
         if outcome != "DUE":
-            if outcome == "OUTSIDE_WINDOW":
+            if outcome in {"OUTSIDE_WINDOW", "STALE_TRIGGER"}:
                 raise SystemExit(75)
             return
-        if path := os.environ.get("GITHUB_OUTPUT"):
-            with open(path, "a", encoding="utf-8") as output:
-                output.write("attempted=true\n")
+        slot_outputs(attempted="true")
     else:
         slot = resolve_slot(args.slot, args.force, state, now_utc)
         if slot is None:
@@ -462,6 +480,7 @@ def cmd_slot(args) -> None:
     run_id = now_et.strftime("%Y-%m-%dT%H:%M") + f"_{slot}"
     log.info("Slot başlıyor: %s", run_id)
     run_status: dict = {}
+    close_ready = False
     t0 = time.time()
     try:
         scheduled_close = scheduled and slot == "close"
@@ -526,6 +545,16 @@ def cmd_slot(args) -> None:
     ):
         log.error("Closing receipt was not persisted")
         ok = False
+    if scheduled:
+        if ok:
+            result = "COMPLETE"
+        elif run_status.get("fatal"):
+            result = "PIPELINE_FAILED"
+        elif slot == "close" and not close_ready:
+            result = "CLOSE_PRICE_UNVERIFIED"
+        else:
+            result = "RECEIPT_NOT_PERSISTED"
+        slot_outputs(slot_result=result)
     telegram.health(run_id, run_status, ok)
     if not ok:
         raise SystemExit(1)
