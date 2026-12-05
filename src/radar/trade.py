@@ -125,7 +125,7 @@ def monte_carlo(returns: np.ndarray, n_sims: int = 10000, trades: int = 40, seed
     rng = np.random.default_rng(seed)
     pick = rng.choice(r, size=(n_sims, trades), replace=True) * float(cfg()["risk_per_trade"])
     eq = np.cumprod(1 + pick, axis=1)
-    peak = np.maximum.accumulate(eq, axis=1)
+    peak = np.maximum(1.0, np.maximum.accumulate(eq, axis=1))
     dd = ((peak - eq) / peak).max(axis=1)
     return {"mc_p05": float(np.percentile(eq[:, -1] - 1, 5)), "mc_dd95": float(np.percentile(dd, 95))}
 
@@ -165,11 +165,13 @@ def position_size(entry: float, stop: float, equity: float | None = None, risk_p
                   max_pos_pct: float | None = None) -> dict:
     """Sabit risk: hesabın risk_pct'sini aşmayacak adet; tek pozisyon max_pos_pct'i geçmez (risk yöneticisi)."""
     c = cfg()
-    equity = float(equity or c["equity"])
-    risk_pct = float(risk_pct or c["risk_pct"])
-    max_pos_pct = float(max_pos_pct or c["max_position_pct"])
+    equity = float(c["equity"] if equity is None else equity)
+    risk_pct = float(c["risk_pct"] if risk_pct is None else risk_pct)
+    max_pos_pct = float(c["max_position_pct"] if max_pos_pct is None else max_pos_pct)
     per_share = entry - stop
-    if per_share <= 0 or entry <= 0:
+    if not np.isfinite((entry, stop, equity, risk_pct, max_pos_pct)).all() or min(
+        per_share, stop, equity, risk_pct, max_pos_pct
+    ) <= 0:
         return {"shares": 0, "risk_usd": 0.0, "position_usd": 0.0}
     shares = int(min(equity * risk_pct / per_share, equity * max_pos_pct / entry))
     return {"shares": shares, "risk_usd": round(shares * per_share, 2), "position_usd": round(shares * entry, 2)}
@@ -198,9 +200,12 @@ def plans(prices: pd.DataFrame, ev: pd.DataFrame, sectors: dict, news: pd.DataFr
             continue
         entry = float(last[t])
         stop = entry * (1 - float(c["stop_vol_mult"]) * vol[t] * np.sqrt(20))
+        size = position_size(entry, stop)
+        if not size["shares"]:
+            continue
         rows.append({"ticker": t, "sector": sectors.get(t, ""), "entry": round(entry, 2), "stop": round(stop, 2),
                      "target": round(entry * (1 + float(c["target_mult"]) * (entry - stop) / entry), 2),
-                     **position_size(entry, stop), "asof": date.today().isoformat()})
+                     **size, "asof": date.today().isoformat()})
     return pd.DataFrame(rows)
 
 

@@ -34,7 +34,10 @@ jobs:
           if test -f "$probe"; then python3 "$probe" finish; else echo "::warning::Resource telemetry unavailable"; fi
   audit:
     needs: tests
-    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: >-
+      always() && !cancelled() && github.event_name != 'pull_request' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (needs.tests.result == 'success' || needs.tests.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -53,14 +56,17 @@ jobs:
         run: python3 scripts/resource_probe.py start
       - name: Measure capacity, preserve expiring evidence and recover inactivity
         id: guardian
+        if: needs.tests.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/repo_guardian.py --apply
       - name: Record persistent critical audit incidents
-        if: always() && (steps.guardian.outcome == 'success' || steps.guardian.outcome == 'failure')
+        if: >-
+          always() && !cancelled() && (needs.tests.result == 'failure' ||
+          steps.guardian.outcome == 'success' || steps.guardian.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
-          GUARDIAN_OUTCOME: ${{ steps.guardian.outcome }}
+          GUARDIAN_OUTCOME: ${{ needs.tests.result == 'failure' && 'failure' || steps.guardian.outcome }}
           CRITICAL_REPORT_MODE: telegram
           CRITICAL_TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CRITICAL_TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
