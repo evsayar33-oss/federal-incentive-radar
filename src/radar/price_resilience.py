@@ -40,7 +40,20 @@ def normalize(frame: pd.DataFrame | None) -> pd.DataFrame:
     out.index = out.index.normalize()
     for field in REQUIRED:
         out[field] = pd.to_numeric(out[field], errors="coerce")
-    out = out[~out.index.duplicated(keep="last")].sort_index()
+    if out.index.hasnans:
+        LOG.warning("H083 invalid observation clock; whole series excluded")
+        return empty
+    # Vendor duplicates may be harmless identical observations, but a
+    # conflicting adjusted OHLCV row is not a valid single market session.
+    # Quarantine the ambiguous day and let existing calendar/whole-symbol
+    # recovery repair the missing observation without choosing a winner.
+    if out.index.has_duplicates:
+        duplicates=out.loc[out.index.duplicated(keep=False)]
+        conflicts=[day for day,part in duplicates.groupby(level=0) if len(part.drop_duplicates())!=1]
+        if conflicts:
+            LOG.warning("H083 conflicting duplicate daily bars; %d dates excluded",len(conflicts))
+            out=out.loc[~out.index.isin(conflicts)]
+    out = out[~out.index.duplicated(keep="first")].sort_index()
     # One corrupt bar must never silently produce valid-looking indicators.
     good = (np.isfinite(out).all(axis=1) & out["Open"].gt(0) & out["High"].gt(0) & out["Low"].gt(0)
             & out["Close"].gt(0) & out["Volume"].ge(0)
