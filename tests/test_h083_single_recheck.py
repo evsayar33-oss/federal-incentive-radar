@@ -221,3 +221,24 @@ def test_normalize_rejects_infinite_price_and_volume():
     bars.iloc[-1,3]=np.inf
     bars.iloc[-2,4]=np.inf
     assert len(P.normalize(bars))==len(bars)-2
+
+
+def test_conflicting_daily_duplicate_recovers_without_silent_last_row():
+    spy=_bars()
+    conflict=spy.iloc[[-1]].copy()
+    conflict["Close"]*=1.001
+    ambiguous=pd.concat([spy,conflict])
+    assert spy.index[-1] not in P.normalize(ambiguous).index
+    calls=[]
+    def single(ticker,period):
+        calls.append(ticker)
+        return spy.copy()
+    bars,audit=P.download_bars(["SPY","ACME"],yahoo_loader=lambda *_:({"SPY":spy,"ACME":ambiguous},[]),
+        single_loader=single,fallback=lambda _:pd.DataFrame())
+    assert calls==["ACME"]
+    assert audit["single_recheck_recovered"]==1
+    assert bars["ACME"].equals(spy)
+
+def test_identical_daily_duplicate_not_extra_session():
+    bars=_bars()
+    assert P.normalize(pd.concat([bars,bars.iloc[[-1]]])).equals(bars)
