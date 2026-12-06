@@ -5,9 +5,18 @@ on:
   pull_request:
     paths:
       - "src/radar/alpha_discovery.py"
+      - "src/radar/event_placebo.py"
+      - "tests/test_event_placebo.py"
       - "src/radar/native_event_grid.py"
       - "tests/test_native_event_grid.py"
       - "tests/test_alpha_discovery.py"
+      - ".github/workflows/alpha_discovery.yml"
+  push:
+    branches: ['fix/federal-event-placebo-*']
+    paths:
+      - "src/radar/alpha_discovery.py"
+      - "src/radar/event_placebo.py"
+      - "tests/test_event_placebo.py"
       - ".github/workflows/alpha_discovery.yml"
   workflow_dispatch:
   schedule:
@@ -40,7 +49,7 @@ jobs:
       - name: Install pinned project research dependencies
         run: python -m pip install -r requirements-etl.txt pytest
       - name: Test no-lookahead and research-only constraints
-        run: PYTHONPATH=src pytest -q tests/test_alpha_discovery.py tests/test_native_event_grid.py
+        run: PYTHONPATH=src pytest -q tests/test_alpha_discovery.py tests/test_native_event_grid.py tests/test_event_placebo.py
       - name: Read published data snapshot without updating data branch
         shell: bash
         run: |

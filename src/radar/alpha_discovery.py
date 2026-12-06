@@ -427,6 +427,10 @@ def main(argv=None) -> int:
     events, _ = prepare_events(feed, relationships, series["SPY"].index.max())
     grid = study(events, series)
     (output / "native_event_grid.json").write_text(json.dumps(grid, ensure_ascii=False, allow_nan=False))
+    from .event_placebo import study as placebo_study
+    placebo = placebo_study(events, series)
+    (output / "event_matched_prior.json").write_text(json.dumps(placebo, ensure_ascii=False, allow_nan=False))
+    print("EVENT_MATCHED_PRIOR", json.dumps(placebo["summary"], allow_nan=False))
     print("ALPHA_DISCOVERY_V1_REPORT_BEGIN")
     print(json.dumps({"diagnostics": diag, "hypotheses": json.loads(summary.to_json(orient="records"))},
                      allow_nan=False, ensure_ascii=False))
