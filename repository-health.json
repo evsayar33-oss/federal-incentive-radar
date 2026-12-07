@@ -1,33 +1,54 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-06T15:48:26.160940+00:00",
+  "observed_at": "2026-12-07T19:55:56.443971+00:00",
   "metrics": {
-    "repository_bytes": 80285696,
-    "cache_bytes": 524617678,
-    "artifact_bytes": 121689,
-    "artifact_count": 27,
-    "release_count": 6,
-    "release_asset_bytes": 222081564
+    "repository_bytes": 80319488,
+    "cache_bytes": 183271330,
+    "artifact_bytes": 159472,
+    "artifact_count": 30,
+    "release_count": 12,
+    "release_asset_bytes": 259359193
   },
   "alerts": [],
   "errors": [],
   "repaired": [],
-  "archives": [],
+  "archives": [
+    {
+      "id": 14070918926,
+      "tag": "evidence-archive-28141837"
+    },
+    {
+      "id": 14071857811,
+      "tag": "evidence-archive-28143715"
+    },
+    {
+      "id": 14071663612,
+      "tag": "evidence-archive-28143327"
+    },
+    {
+      "id": 14072786398,
+      "tag": "evidence-archive-28145572"
+    },
+    {
+      "id": 14113463315,
+      "tag": "evidence-archive-28226926"
+    }
+  ],
   "billing_quota": "unknown: account billing permission required",
   "cache_inventory": {
-    "listed_bytes": 524617678,
-    "listed_count": 3,
-    "usage_bytes": 524617678,
+    "listed_bytes": 183271330,
+    "listed_count": 1,
+    "usage_bytes": 183271330,
     "difference_bytes": 0,
     "status": "MATCHED",
     "families": {
       "setup-python": {
-        "bytes": 524617678,
-        "count": 3
+        "bytes": 183271330,
+        "count": 1
       }
     }
   },
-  "archive_candidates": 0,
+  "archive_candidates": 5,
   "archive_pending": 0,
   "workflow_states": {
     ".github/workflows/alpha_discovery.yml": "active",
@@ -49,8 +70,13 @@
     "dynamic/agents/copilot-pull-request-reviewer": "active"
   },
   "archive_restore": {
-    "status": "NO_ELIGIBLE",
-    "eligible_count": 0
+    "status": "VERIFIED",
+    "artifact_id": 14070918926,
+    "tag": "evidence-archive-28141837",
+    "verified_at": "2026-12-07T19:55:56.443971+00:00",
+    "bytes": 1964,
+    "sha256": "dfbea3c9a336e0572cac57f5cadc6b7a27f729d2da56d6c2783a85322e2855fb",
+    "eligible_count": 5
   },
   "operational_warning_budgets": {
     "repository_bytes": 734003200,
