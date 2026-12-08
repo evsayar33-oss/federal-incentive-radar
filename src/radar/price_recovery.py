@@ -53,15 +53,26 @@ def recover(now: datetime):
         try:
             elapsed = now - datetime.fromisoformat(prior["observed_at"])
             if timedelta(0) <= elapsed < timedelta(hours=2):
-                return {"status": "RETRY_DEFERRED", "session": date, "attempted": False}
+                return {"status": "RETRY_DEFERRED", "ok": False, "session": date, "attempted": False}
         except (KeyError, TypeError, ValueError):
             pass
     wanted = set(price_tickers())
     # Keep the benchmark even when price_tickers changes its universe.
     from .settings import sources
-    wanted.add(sources()["benchmark"])
+    benchmark = sources()["benchmark"]
+    wanted.add(benchmark)
     missing = wanted - set(before["ticker"])
-    fetched = valid_session_rows(prices.fetch(sorted(missing), period="10d"), day) if missing else before.iloc[:0]
+    min_coverage = 1 - float(sources()["prices"]["warn_missing_share"])
+    ordered = sorted(missing)
+    if benchmark in missing:
+        # The shared fallback budget must favor the required benchmark, not
+        # alphabetically earlier delisted symbols. When existing coverage
+        # already meets the floor, request only the missing benchmark.
+        ordered.remove(benchmark)
+        ordered.insert(0, benchmark)
+        if len(wanted & set(before["ticker"])) / len(wanted) >= min_coverage:
+            ordered = [benchmark]
+    fetched = valid_session_rows(prices.fetch(ordered, period="5d"), day) if ordered else before.iloc[:0]
     fetched = fetched[fetched["ticker"].isin(missing)]
     # No stale dates and no overwriting already recorded observations.
     if not fetched.empty:
@@ -72,7 +83,7 @@ def recover(now: datetime):
     coverage = covered / len(wanted)
     # Reuse the existing missing-share budget; a lone SPY quote cannot
     # make a mostly missing recovery appear healthy.
-    ok = receipt["ok"] and coverage >= 1 - float(sources()["prices"]["warn_missing_share"])
+    ok = receipt["ok"] and coverage >= min_coverage
     result = {"status": "PRICE_DATA_RECOVERED" if ok else "PRICE_DATA_UNVERIFIED",
               "ok": ok, "benchmark_verified": receipt["ok"], "session": date, "observed_at": now.isoformat(),
               "attempted": True, "requested": len(wanted), "priced": covered,
