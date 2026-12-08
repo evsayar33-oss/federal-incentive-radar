@@ -1,0 +1,46 @@
+name: Radar completed-session price recovery (DATA ONLY)
+on:
+  workflow_run:
+    workflows: ['Radar — günde 3 kontrol', 'Repository Guardian (capacity and schedules)']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: radar-data
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.name == 'Repository Guardian (capacity and schedules)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: src
+      RADAR_STORE: store
+      RUN_LABEL: price-recovery
+      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-etl.txt
+      - run: python -m pip install -r requirements-etl.txt
+      - id: data_setup
+        run: bash .github/scripts/data_branch.sh setup
+      - id: recover
+        run: python -m radar.price_recovery
+      - name: Publish recovery data and diagnostics
+        if: always() && !cancelled() && steps.data_setup.outcome == 'success' && steps.recover.outputs.attempted == 'true'
+        run: bash .github/scripts/data_branch.sh publish
+      - name: Verify remote recovery receipt
+        if: steps.recover.outputs.recovery_status == 'PRICE_DATA_RECOVERED'
+        env:
+          SESSION: ${{ steps.recover.outputs.session }}
+        run: |
+          git fetch --depth=1 origin refs/heads/data
+          git show FETCH_HEAD:price_recovery.json | python -c 'import json,os,sys; r=json.load(sys.stdin); assert r.get("ok") is True and r.get("session")==os.environ["SESSION"]; print("RECOVERY_REMOTE_RECEIPT", r["session"], r["priced"], r["requested"])'
