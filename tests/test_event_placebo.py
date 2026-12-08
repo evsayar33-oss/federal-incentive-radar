@@ -21,6 +21,10 @@ class EventPlacebo(unittest.TestCase):
         for row in r["pairs"]:
             self.assertGreaterEqual(len(row["controls"]),2)
             self.assertLess(abs(row["paired_delta"]),1e-10)
+            self.assertAlmostEqual(row["paired_path"]["delta"]["adverse"],0)
+            self.assertAlmostEqual(row["paired_path"]["delta"]["favourable"],0)
+            if row["horizon"]==5:self.assertIsNone(row["paired_path"]["event"]["late_excess"])
+            else:self.assertAlmostEqual(row["paired_path"]["delta"]["late_excess"],0)
             ordered=sorted(row["controls"],key=lambda x:x["entry_day"])
             for c in ordered:
                 self.assertLess(c["exit_day"],row["feature_day"])

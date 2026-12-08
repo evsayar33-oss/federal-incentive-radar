@@ -45,6 +45,13 @@ def _mark(s, b, entry, end):
     return float(s[end]/s[entry] - b[end]/b[entry])
 
 
+def _path_stats(s,b,entry,end):
+    path=s[entry:end+1]/s[entry]-b[entry:end+1]/b[entry]
+    return {"adverse":float(-path.min()),"favourable":float(path.max()),
+            "below_benchmark_sessions":int(np.count_nonzero(path[1:]<0)),
+            "late_excess":float(path[-1]-path[5]) if end-entry>5 else None}
+
+
 def _candidates(s, b, features, event_positions, entry, feature, horizon):
     lag = entry - feature
     if feature < LOOKBACK or not np.isfinite(features[feature]).all():
@@ -117,6 +124,9 @@ def study(events, prices):
                 held[horizon]=end
                 counter["matched"]+=1
                 baseline=float(np.mean([m[3] for m in matches]))
+                event_path=_path_stats(*arrays[:2],entry,end)
+                control_paths=[_path_stats(*arrays[:2],p,q) for _,p,q,_ in matches]
+                control_path={k:float(np.mean([m[k] for m in control_paths])) if event_path[k] is not None else None for k in event_path}
                 results.append({
                     "event_id":e["event_id"],"family":e["family"],"ticker":ticker,
                     "known_utc":e["known"].isoformat(),"horizon":horizon,
@@ -124,6 +134,8 @@ def study(events, prices):
                     "entry_day":str(days[entry].date()),"exit_day":str(days[end].date()),
                     "event_excess_after_cost":raw-COST,
                     "control_excess_after_cost":baseline-COST,"paired_delta":raw-baseline,
+                    "paired_path":{"event":event_path,"matched_control_mean":control_path,
+                                   "delta":{k:event_path[k]-control_path[k] if event_path[k] is not None else None for k in event_path}},
                     "controls":[{"entry_day":str(days[p].date()),"exit_day":str(days[q].date()),
                                  "feature_day":str(days[p-(entry-feature)].date()),
                                  "distance":dist,"excess_after_cost":mark-COST}
@@ -133,6 +145,8 @@ def study(events, prices):
         rows=[r for r in results if r["family"]==family and r["horizon"]==horizon]
         summary.append({"family":family,"horizon":horizon,"coverage":dict(counts),
                         "mean_paired_delta":float(np.mean([r["paired_delta"] for r in rows])) if rows else None,
+                        "mean_paired_adverse_delta":float(np.mean([r["paired_path"]["delta"]["adverse"] for r in rows])) if rows else None,
+                        "mean_paired_late_excess_delta":float(np.mean([r["paired_path"]["delta"]["late_excess"] for r in rows])) if rows and horizon>5 else None,
                         "positive_paired_events":sum(r["paired_delta"]>0 for r in rows)})
     return {"schema":VERSION,"research_only":True,"h083_untouched":True,
             "paper_approved":False,"live_allowed":False,"summary":summary,"pairs":results,
