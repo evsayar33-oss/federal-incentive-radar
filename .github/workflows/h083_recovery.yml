@@ -6,7 +6,7 @@ on:
     - cron: '11 21 * * 1-5'
       timezone: America/New_York
   workflow_run:
-    workflows: ['Radar — günde 3 kontrol', 'Repository Guardian (capacity and schedules)']
+    workflows: ['Radar — günde 3 kontrol', 'Repository Guardian (capacity and schedules)', 'H083 — NYSE after-close forward research and conditional paper plans', 'Radar completed-session price recovery (DATA ONLY)', 'Haftalık öğrenme', 'Geçmiş veri (backtest)']
     types: [completed]
     branches: [main]
   workflow_dispatch:
