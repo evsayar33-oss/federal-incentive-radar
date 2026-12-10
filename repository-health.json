@@ -1,13 +1,13 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-09T21:22:49.106988+00:00",
+  "observed_at": "2026-12-10T12:46:44.380640+00:00",
   "metrics": {
-    "repository_bytes": 80641024,
+    "repository_bytes": 80650240,
     "cache_bytes": 183271330,
-    "artifact_bytes": 213515,
-    "artifact_count": 34,
-    "release_count": 13,
-    "release_asset_bytes": 296642625
+    "artifact_bytes": 221049,
+    "artifact_count": 35,
+    "release_count": 14,
+    "release_asset_bytes": 333950785
   },
   "alerts": [],
   "errors": [],
@@ -47,6 +47,21 @@
         "count": 1
       }
     }
+  },
+  "archive_plan": {
+    "lookahead_days": 7.0,
+    "baseline_count": 0,
+    "early_selected": 0,
+    "selected_count": 0,
+    "assumed_service_per_run": 20,
+    "observed_cadence_days": 1.0,
+    "service_basis": "BASELINE_ASSUMPTION",
+    "projected_shortfall_before_action": 0,
+    "required_today": 0,
+    "applied": true,
+    "completed": 0,
+    "early_archived": 0,
+    "pending_selected": 0
   },
   "archive_candidates": 0,
   "archive_pending": 0,
@@ -89,13 +104,13 @@
     {
       "branch": "data",
       "path": "prices.parquet",
-      "bytes": 37307632,
-      "sha": "41710fcb4e39d4a53ca2a7fe90f9bb2514aca630",
+      "bytes": 37326228,
+      "sha": "abb9d17c57f59ecdee9bbdb151009999f75e87a3",
       "backup_verified": true,
-      "backup_tag": "source-blob-41710fcb4e39d4a53ca2a7fe90f9bb2514aca630"
+      "backup_tag": "source-blob-abb9d17c57f59ecdee9bbdb151009999f75e87a3"
     }
   ],
   "large_file_warning_bytes": 52428800,
-  "default_branch_commit_age_days": 1,
+  "default_branch_commit_age_days": 0,
   "status": "ok"
 }
