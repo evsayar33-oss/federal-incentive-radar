@@ -1,4 +1,5 @@
 name: Radar — günde 3 kontrol
+run-name: "${{ github.event.inputs.mode == 'close-recovery' && 'Radar: close-recovery' || 'Radar — günde 3 kontrol' }}"
 
 # New York local clock, including daylight-saving transitions.
 # The two later close triggers are bounded, receipt-driven same-session retries.
