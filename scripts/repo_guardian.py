@@ -113,6 +113,47 @@ def archive_batch_limit(candidates, now):
     return min(60, max(20, urgent))
 
 
+def predictive_archive_plan(artifacts, archived_ids, previous, now):
+    """Plan earlier verified preservation when deadline demand exceeds service.
+
+    Assumptions are explicit, not actual quota or guaranteed cron capacity.
+    Original evidence stays in place. Maximum lookahead is 14 days.
+    """
+    prior = previous or {}
+    cadence, rate, basis = 1.0, 20, 'BASELINE_ASSUMPTION'
+    try:
+        age = (now - utc(prior['observed_at'])).total_seconds() / 86400
+        if age > 0:
+            cadence = max(1.0, age)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        pass
+    old = prior.get('archive_plan', {})
+    if old.get('applied') is True and type(old.get('completed')) is int and type(old.get('pending_selected')) is int:
+        if old['pending_selected'] > 0 and 0 <= old['completed'] <= 60:
+            rate, basis = min(20, old['completed']), 'OBSERVED_BACKLOG_SERVICE'
+    rows = sorted((a for a in artifacts if not a.get('expired') and a['id'] not in archived_ids
+                   and utc(a['expires_at']) <= now + timedelta(days=14)),
+                  key=lambda a: (utc(a['expires_at']), a['id']))
+    horizon, required, deficit, baseline = 7.0, 0, 0, 0
+    for count, item in enumerate(rows, 1):
+        days = (utc(item['expires_at']) - now).total_seconds() / 86400
+        if days <= 7:
+            baseline += 1
+        # Include today's bounded pass; reserve two days for scheduling/restore risk.
+        slots = 1 + int(max(0.0, days - 2.0) // cadence)
+        shortfall = max(0, count - slots * rate)
+        if shortfall:
+            horizon = max(horizon, days)
+            deficit = max(deficit, shortfall)
+            required = max(required, count - max(0, slots - 1) * rate)
+    selected = [a for a in rows if utc(a['expires_at']) <= now + timedelta(days=horizon)]
+    return selected, {'lookahead_days': round(horizon, 3), 'baseline_count': baseline,
+                      'early_selected': len(selected) - baseline, 'selected_count': len(selected),
+                      'assumed_service_per_run': rate, 'observed_cadence_days': round(cadence, 3),
+                      'service_basis': basis, 'projected_shortfall_before_action': deficit,
+                      'required_today': required}
+
+
 def verify_copy(original, recovered, expected=None):
     digest = sha256(original)
     if expected and expected != "sha256:" + digest:
@@ -610,10 +651,11 @@ def audit(repo, apply=False, archive=True):
                 report['archives'] = [a for a in (previous or {}).get('archives', [])
                                       if a['id'] in active_ids]
                 archived_ids = {a['id'] for a in report['archives']}
-                candidates = [a for a in archive_candidates(active, now) if a['id'] not in archived_ids]
-                completed = 0
+                candidates, plan = predictive_archive_plan(active, archived_ids, previous, now)
+                report['archive_plan'] = plan
+                completed = completed_due = 0
                 if apply and archive:
-                    limit = archive_batch_limit(candidates, now)
+                    limit = max(archive_batch_limit(candidates, now), min(60, plan['required_today']))
                     for attempts, artifact in enumerate(candidates):
                         if time.monotonic() - start > 300 or attempts >= limit:
                             break
@@ -627,8 +669,12 @@ def audit(repo, apply=False, archive=True):
                             continue
                         report["archives"].append({"id": artifact["id"], "tag": receipt["release_tag"]})
                         completed += 1
-                report["archive_candidates"] = len(candidates)
-                report["archive_pending"] = len(candidates) - completed
+                        if utc(artifact['expires_at']) <= now + timedelta(days=7):
+                            completed_due += 1
+                plan.update(applied=bool(apply and archive), completed=completed,
+                            early_archived=completed-completed_due, pending_selected=len(candidates)-completed)
+                report["archive_candidates"] = plan['baseline_count']
+                report["archive_pending"] = plan['baseline_count'] - completed_due
                 if apply and archive and report["archive_pending"]:
                     alerts.append(f"Archive backlog: {report['archive_pending']} near-expiry artifacts remain")
             else:

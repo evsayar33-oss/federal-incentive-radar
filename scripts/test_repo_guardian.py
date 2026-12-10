@@ -20,6 +20,40 @@ probe = module('resource_probe')
 
 
 class GuardianTests(unittest.TestCase):
+    def test_deadline_pressure_moves_preservation_earlier(self):
+        now = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        rows = [{'id': i, 'expired': False, 'expires_at': (now + timedelta(days=10)).isoformat()}
+                for i in range(200)]
+        selected, plan = guardian.predictive_archive_plan(rows, set(), None, now)
+        self.assertEqual(len(selected), 200)
+        self.assertEqual(plan['baseline_count'], 0)
+        self.assertEqual(plan['early_selected'], 200)
+        self.assertEqual(plan['required_today'], 40)
+        self.assertEqual(plan['projected_shortfall_before_action'], 20)
+        self.assertEqual(plan['service_basis'], 'BASELINE_ASSUMPTION')
+
+    def test_no_pressure_no_early_archiving_and_no_duplicates(self):
+        now = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        rows = [{'id': i, 'expired': i == 1, 'expires_at': (now + timedelta(days=d)).isoformat()}
+                for i, d in enumerate([3, 3, 3, 10, 15])]
+        selected, plan = guardian.predictive_archive_plan(rows, {0}, None, now)
+        self.assertEqual([a['id'] for a in selected], [2])
+        self.assertEqual(plan['early_selected'], 0)
+
+    def test_slow_actual_service_and_missed_guardian_runs(self):
+        now = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        rows = [{'id': i, 'expires_at': (now + timedelta(days=12)).isoformat()} for i in range(12)]
+        previous = {'observed_at': (now - timedelta(days=3)).isoformat(),
+                    'archive_plan': {'applied': True, 'completed': 2, 'pending_selected': 10}}
+        selected, plan = guardian.predictive_archive_plan(rows, set(), previous, now)
+        self.assertEqual(len(selected), 12)
+        self.assertEqual(plan['assumed_service_per_run'], 2)
+        self.assertEqual(plan['observed_cadence_days'], 3)
+        self.assertEqual(plan['required_today'], 6)
+        self.assertEqual(plan['service_basis'], 'OBSERVED_BACKLOG_SERVICE')
+        previous['archive_plan']['applied'] = False
+        self.assertEqual(guardian.predictive_archive_plan(rows, set(), previous, now)[1]['early_selected'], 0)
+
     def test_source_blob_checks_git_identity_and_size(self):
         import hashlib
         with tempfile.TemporaryDirectory() as temp:
