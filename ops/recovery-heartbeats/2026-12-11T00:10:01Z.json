@@ -1,0 +1,12 @@
+{
+  "kind": "MISSING_RECEIPT_WAKE",
+  "observed_at": "2026-12-11T00:10:01.477Z",
+  "expected_session": "2026-12-10",
+  "last_verified_session": "2026-12-08",
+  "producer_status": {
+    "h083": "COMPLETED_INSUFFICIENT_PRICE_COVERAGE",
+    "radar": "NO_ACTIVE_CLOSE",
+    "main_last_verified": "2026-11-27"
+  },
+  "reason": "Current NYSE session has no main closing receipt. Existing watchdog must recheck and respect prior H083 dispatch."
+}
