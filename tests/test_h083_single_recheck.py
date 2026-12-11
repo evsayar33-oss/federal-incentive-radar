@@ -242,3 +242,40 @@ def test_conflicting_daily_duplicate_recovers_without_silent_last_row():
 def test_identical_daily_duplicate_not_extra_session():
     bars=_bars()
     assert P.normalize(pd.concat([bars,bars.iloc[[-1]]])).equals(bars)
+
+
+def test_exact_session_empty_provider_results_are_not_type_errors():
+    spy = _bars()
+    empty = pd.DataFrame()
+    bars, audit = P.download_bars(
+        ["SPY", "NONE", "OLD"], required_asof=spy.index[-1],
+        yahoo_loader=lambda *_: ({"SPY": spy, "OLD": empty}, []),
+        single_loader=lambda *_: empty, independent_loader=lambda *_: empty,
+        fallback=lambda *_: empty,
+    )
+    assert set(bars) == {"SPY"}
+    for kind in ("single_recheck", "independent", "secondary"):
+        assert audit[f"{kind}_rejected"] == {"NONE": "EMPTY_RECHECK", "OLD": "EMPTY_RECHECK"}
+    assert audit["errors"] == []
+
+
+def test_exact_gap_gets_one_bounded_slot_before_sparse_history():
+    spy = _bars()
+    sparse = spy.drop(spy.index[-80])
+    intact_leadin = spy.iloc[:-1]
+    calls = []
+    bars, audit = P.download_bars(
+        ["SPY", "AA", "BB", "ZZ"], required_asof=spy.index[-1],
+        yahoo_loader=lambda *_: ({"SPY": spy, "AA": sparse, "BB": sparse, "ZZ": intact_leadin}, []),
+        single_loader=lambda ticker, _: calls.append(("yahoo", ticker)) or intact_leadin,
+        independent_loader=lambda ticker, _: calls.append(("independent", ticker)) or spy,
+        fallback=lambda t: (_ for _ in ()).throw(AssertionError("not needed")),
+        max_independent=1, max_fallback=1,
+    )
+    assert calls == [("yahoo", "ZZ"), ("independent", "ZZ")]
+    assert audit["exact_gap_priority_targets"] == ["ZZ"]
+    assert audit["exact_gap_priority_selected"] == ["ZZ"]
+    assert audit["unreached_due_to_budget"] == 2
+    assert bars["ZZ"].index[-1] == spy.index[-1]
+    assert audit["providers"]["ZZ"] == "TWELVE_DATA_INDEPENDENT_ADJUSTMENT_CHECKED"
+    assert spy.index[-80] not in bars["AA"].index
