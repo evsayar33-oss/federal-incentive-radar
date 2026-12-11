@@ -22,6 +22,35 @@ jobs:
           cache-dependency-path: requirements-etl.txt
       - run: pip install -r requirements-etl.txt pytest 'pandas_market_calendars>=4.4,<6'
       - run: PYTHONPATH=src pytest -q tests
+      - name: Verify actual immutable price snapshot compression (read-only pilot)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/federal-price-lossless-zstd-20261211'
+        run: |
+          set -euo pipefail
+          PIN=5fd648cd1b539d5840158667fddeec5f0ad5440c
+          git fetch -q --depth=1 origin "$PIN"
+          test "$(git rev-parse FETCH_HEAD)" = "$PIN"
+          ROOT="$RUNNER_TEMP/price-zstd-pilot"
+          mkdir -p "$ROOT"
+          git show "$PIN:prices.parquet" > "$ROOT/original.parquet"
+          test "$(git hash-object "$ROOT/original.parquet")" = 99cdf95aa6acc37dd013331513772a6b87697cf2
+          PYTHONPATH=src python - "$ROOT" <<'PY'
+          import json,sys,time
+          from pathlib import Path
+          import pandas as pd
+          from radar import store
+          root=Path(sys.argv[1])
+          original=root/'original.parquet'
+          frame=pd.read_parquet(original)
+          store.store_dir=lambda:root
+          start=time.monotonic()
+          store.write('prices',frame)
+          seconds=time.monotonic()-start
+          output=root/'prices.parquet'
+          pd.testing.assert_frame_equal(frame,pd.read_parquet(output),check_exact=True)
+          if output.stat().st_size>=original.stat().st_size:
+              raise ValueError('real price snapshot not smaller')
+          print('FEDERAL_PRICE_ZSTD_PILOT '+json.dumps({'source_sha':'5fd648cd1b539d5840158667fddeec5f0ad5440c','rows':len(frame),'original_bytes':original.stat().st_size,'zstd_bytes':output.stat().st_size,'write_seconds':seconds,'exact_frame_equal':True},sort_keys=True),flush=True)
+          PY
       - name: Report runner capacity
         if: always()
         continue-on-error: true

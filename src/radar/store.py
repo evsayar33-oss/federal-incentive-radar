@@ -52,7 +52,20 @@ def write(name: str, df: pd.DataFrame) -> None:
         for c in df.columns:
             if df[c].dtype == object:
                 df[c] = df[c].map(lambda v: v if v is None or isinstance(v, str) else str(v))
-        df.to_parquet(p, index=False)
+        if name == "prices":
+            # Keep the existing Parquet schema and path. Only the lossless
+            # transport encoding changes; a failed write preserves the last file.
+            codec = pyarrow.Codec.is_available("zstd")
+            with tempfile.NamedTemporaryFile(dir=p.parent, prefix=f".{p.name}.", delete=False) as stream:
+                temporary = Path(stream.name)
+            try:
+                options = {"compression": "zstd", "compression_level": 3} if codec else {"compression": "snappy"}
+                df.to_parquet(temporary, engine="pyarrow", index=False, **options)
+                temporary.replace(p)
+            finally:
+                temporary.unlink(missing_ok=True)
+        else:
+            df.to_parquet(p, index=False)
     else:
         df.to_csv(p, index=False, compression="gzip")
 
