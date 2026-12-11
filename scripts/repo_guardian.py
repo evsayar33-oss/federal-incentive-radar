@@ -108,9 +108,9 @@ def archive_candidates(artifacts, now):
 
 
 def archive_batch_limit(candidates, now):
-    """Prioritize imminent expiry, with a hard attempt and time budget."""
-    urgent = sum(utc(a["expires_at"]) <= now + timedelta(days=3) for a in candidates)
-    return min(60, max(20, urgent))
+    """Drain seven-day evidence backlog within the existing hard bounds."""
+    due = sum(utc(a["expires_at"]) <= now + timedelta(days=7) for a in candidates)
+    return min(60, max(20, due))
 
 
 def predictive_archive_plan(artifacts, archived_ids, previous, now):
@@ -511,6 +511,70 @@ def save_status(repo, head, report):
              "ops: record capacity and schedule health")
 
 
+def capacity_forecast(metrics, policy, previous, now):
+    """Keep one measured sample per UTC day for at most 32 days.
+
+    Forecasts are scenarios, not quotas. Never infer zero growth from absent data.
+    No extra remote requests or retained research data are required.
+    """
+    from statistics import median
+    keys = sorted(set(policy) | {'release_asset_bytes'})
+    prior = previous or {}
+    def normalize(row):
+        if not isinstance(row, dict):
+            return None
+        try:
+            stamp = utc(row['observed_at'])
+            if stamp.tzinfo is None or not now - timedelta(days=32) <= stamp <= now:
+                return None
+            values = {k: v for k, v in row['metrics'].items()
+                      if k in keys and type(v) is int and 0 <= v < 2**63}
+            return (stamp, values) if values else None
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+            return None
+    history = prior.get('capacity_history', {})
+    records = history.get('samples', []) if isinstance(history, dict) and history.get('schema') == 1 else []
+    if not isinstance(records, list):
+        records = []
+    days = {}
+    for row in [*records[-32:], prior, {'observed_at': now.isoformat(), 'metrics': metrics}]:
+        item = normalize(row)
+        if item is None:
+            continue
+        stamp, values = item
+        day = stamp.astimezone(timezone.utc).date().isoformat()
+        if day not in days or stamp >= days[day][0]:
+            days[day] = (stamp, values)
+    samples = sorted(days.values())[-32:]
+    result = {}
+    for key in keys:
+        value = metrics.get(key)
+        if type(value) is not int or not 0 <= value < 2**63:
+            continue
+        points = [(stamp, values[key]) for stamp, values in samples if key in values]
+        slopes = []
+        for (a, x), (b, y) in zip(points, points[1:]):
+            dt = (b-a).total_seconds()/86400
+            if 0.5 <= dt <= 7:
+                slopes.append((y-x)/dt)
+        item = {'samples': len(points), 'intervals': len(slopes), 'current_bytes': value,
+                'warning_budget_bytes': policy.get(key), 'basis': 'INSUFFICIENT_HISTORY'}
+        if len(slopes) >= 3 and (points[-1][0]-points[0][0]).total_seconds() >= 3*86400:
+            rate = max(0.0, median(slopes))
+            stress = max(rate, max(slopes[-7:]))
+            item.update(basis='MEASURED_DAILY_SCENARIOS', median_growth_bytes_per_day=round(rate),
+                        stress_growth_bytes_per_day=round(stress),
+                        projected_bytes={str(d): {'baseline': round(value+rate*d),
+                                                  'stress': round(value+stress*d)} for d in (7,30,90,365)})
+            limit = policy.get(key)
+            if limit is not None:
+                item['days_to_warning_budget'] = 0 if value >= limit else round((limit-value)/rate,2) if rate else None
+                item['stress_days_to_warning_budget'] = 0 if value >= limit else round((limit-value)/stress,2) if stress else None
+        result[key] = item
+    return {'schema': 1, 'samples': [{'observed_at': t.isoformat(), 'metrics': v} for t,v in samples],
+            'forecasts': result}
+
+
 def threshold_alerts(metrics, policy, previous, now):
     alerts = []
     for key, limit in policy.items():
@@ -782,6 +846,7 @@ def audit(repo, apply=False, archive=True):
     limits = {"repository_bytes": 700 * MIB, "artifact_bytes": 400 * MIB, "cache_bytes": 8 * GIB,
               'checkpoint_uncompressed_bytes': 576 * MIB}
     report["operational_warning_budgets"] = limits
+    report["capacity_history"] = capacity_forecast(metrics, limits, previous, now)
     alerts.extend(threshold_alerts(metrics, limits, previous, now))
     # Inspect every branch's tree without checking out or downloading data/history.
     try:
