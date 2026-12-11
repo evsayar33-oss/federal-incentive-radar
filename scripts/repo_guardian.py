@@ -616,6 +616,62 @@ def restore_sample(repo, candidates, previous, now, start, errors):
                 "tag": candidate["tag"], "eligible_count": len(candidates)}
 
 
+# Immutable commit-tree metadata: reuse only complete scans from this repository.
+def scan_branch_trees(repo, previous, report, errors):
+    prior = (previous or {}).get('branch_tree_cache', {})
+    old = prior.get('entries', {}) if isinstance(prior, dict) and prior.get('schema') == 1 and prior.get('repository') == repo else {}
+    if not isinstance(old, dict):
+        old = {}
+    entries, memo, large = {}, {}, []
+    budget, fetched, reused, incomplete = 256 * 1024, 0, 0, 0
+
+    def seal(pin, rows):
+        return hashlib.sha256(json.dumps([repo, pin, rows], sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()
+
+    def valid(pin, record):
+        if not isinstance(record, dict) or set(record) != {'rows', 'sha256'}:
+            return False
+        rows = record['rows']
+        return (isinstance(rows, list) and all(isinstance(r, dict) and set(r) == {'path', 'bytes', 'sha'}
+                and isinstance(r['path'], str) and type(r['bytes']) is int and r['bytes'] >= 25 * MIB
+                and isinstance(r['sha'], str) and re.fullmatch(r'[0-9a-f]{40}', r['sha']) for r in rows)
+                and seal(pin, rows) == record['sha256'])
+
+    for b in paged(f'repos/{repo}/branches'):
+        pin = b['commit']['sha']
+        if not re.fullmatch(r'[0-9a-f]{40}', pin):
+            raise ValueError('invalid branch commit identity')
+        record = memo.get(pin, old.get(pin))
+        if valid(pin, record):
+            reused += 1
+        else:
+            tree = api(f'repos/{repo}/git/trees/{pin}?recursive=1')
+            fetched += 1
+            if not isinstance(tree.get('tree'), list) or type(tree.get('truncated')) is not bool:
+                raise ValueError('invalid tree response')
+            rows = [{'path': x['path'], 'bytes': x['size'], 'sha': x['sha']}
+                    for x in tree['tree'] if x.get('size', 0) >= 25 * MIB]
+            record = {'rows': rows, 'sha256': seal(pin, rows)}
+            if not valid(pin, record):
+                raise ValueError('invalid large-file identity')
+            if tree['truncated']:
+                errors.append(f"tree {b['name']}: truncated")
+                incomplete += 1
+                large.extend({'branch': b['name'], **x} for x in rows)
+                continue
+        memo[pin] = record
+        if pin not in entries:
+            cost = len(json.dumps({pin: record}, ensure_ascii=True).encode()) + 8
+            if cost <= budget and len(entries) < 512:
+                entries[pin] = record
+                budget -= cost
+        large.extend({'branch': b['name'], **x} for x in record['rows'])
+    report['branch_tree_cache'] = {'schema': 1, 'repository': repo, 'entries': entries}
+    report['branch_tree_scan'] = {'fetched': fetched, 'reused': reused, 'incomplete': incomplete,
+                                  'cached_heads': len(entries)}
+    return large
+
+
 def audit(repo, apply=False, archive=True):
     now = datetime.now(timezone.utc)
     start = time.monotonic()
@@ -729,14 +785,7 @@ def audit(repo, apply=False, archive=True):
     alerts.extend(threshold_alerts(metrics, limits, previous, now))
     # Inspect every branch's tree without checking out or downloading data/history.
     try:
-        large = []
-        for b in paged(f"repos/{repo}/branches"):
-            tree = api(f"repos/{repo}/git/trees/{b['commit']['sha']}?recursive=1")
-            if tree.get("truncated"):
-                errors.append(f"tree {b['name']}: truncated")
-            for item in tree.get("tree", []):
-                if item.get("size", 0) >= 25 * MIB:
-                    large.append({"branch": b["name"], "path": item["path"], "bytes": item["size"], "sha": item["sha"]})
+        large = scan_branch_trees(repo, previous, report, errors)
         backups = {}
         for item in large:
             if apply and item['bytes'] <= 100 * MIB:
