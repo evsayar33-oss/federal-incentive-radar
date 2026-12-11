@@ -1,0 +1,11 @@
+{
+  "kind": "MISSING_RECEIPT_WAKE",
+  "observed_at": "2026-12-11T23:40:00.463Z",
+  "expected_session": "2026-12-11",
+  "last_verified_session": "2026-12-08",
+  "producer_status": {
+    "h083": "NO_ACTIVE_RUN_NO_EXACT_RECEIPT",
+    "radar": "NO_ACTIVE_CLOSE_NO_EXACT_RECEIPT"
+  },
+  "reason": "Current NYSE session has neither exact verified receipt. Existing watchdog must recheck queue and receipts; no direct dispatch."
+}
