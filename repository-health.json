@@ -1,8 +1,8 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-11T21:08:45.844953+00:00",
+  "observed_at": "2026-12-11T23:44:44.182912+00:00",
   "metrics": {
-    "repository_bytes": 120807424,
+    "repository_bytes": 120842240,
     "cache_bytes": 183271330,
     "artifact_bytes": 228352,
     "artifact_count": 36,
@@ -104,9 +104,9 @@
     "schema": 1,
     "samples": [
       {
-        "observed_at": "2026-12-11T21:08:45.844953+00:00",
+        "observed_at": "2026-12-11T23:44:44.182912+00:00",
         "metrics": {
-          "repository_bytes": 120807424,
+          "repository_bytes": 120842240,
           "cache_bytes": 183271330,
           "artifact_bytes": 228352,
           "release_asset_bytes": 408159624
@@ -138,7 +138,7 @@
       "repository_bytes": {
         "samples": 1,
         "intervals": 0,
-        "current_bytes": 120807424,
+        "current_bytes": 120842240,
         "warning_budget_bytes": 734003200,
         "basis": "INSUFFICIENT_HISTORY"
       }
@@ -172,7 +172,7 @@
         "rows": [],
         "sha256": "bf2d8fb68660208509594847bf3b6d7ba75a361110cfffbe1ac1f2e7a490fef7"
       },
-      "5fd648cd1b539d5840158667fddeec5f0ad5440c": {
+      "9d40d81d6a15a4fd26303ede098a67ea798dd0f4": {
         "rows": [
           {
             "path": "prices.parquet",
@@ -180,7 +180,7 @@
             "sha": "99cdf95aa6acc37dd013331513772a6b87697cf2"
           }
         ],
-        "sha256": "d524c6f6d24b7827b165b5feb46b6ee7fd2cb2f587c6da59d5eab786b115df44"
+        "sha256": "2fe6c7f145b85ee196d9702b1b2a2cc7add4c509301f470dcff525f6c9b0dd8b"
       },
       "acc3d9c6044a3c16afe42fcaecd6bcb704a48833": {
         "rows": [],
@@ -378,13 +378,13 @@
         "rows": [],
         "sha256": "d26e26a356a06e462cfdb654a4937d40fc22f0078c1bf700a01a4894a1559718"
       },
-      "d91fc761aa73c541d09efa5d0ad16bddceaf1e83": {
+      "16191424d29ce2c19a15751077ed3bd27158690a": {
         "rows": [],
-        "sha256": "b8ba18e2589647a4f3e149a67f5e69af3c536719b7dec46894cef2beb3bf7e05"
+        "sha256": "1f504d4d142dbde5c6e45d14579ef138ca5663c8e36844ce900870c01d22dbb4"
       },
-      "ac323991357924b227de59026612ce40ec5977a2": {
+      "7ed0955e463ca15c5ce66b93455b10b93c285c76": {
         "rows": [],
-        "sha256": "58f9637da18eb46232df694675a15c289784baa4fad968f9f29a065f33a6bb5c"
+        "sha256": "308e935afbf1e9f1ca53639b901bc1823d44c684d1d2f48d5b3ffc6e5bfad51b"
       },
       "a499d2441ff20fc2f96de903a1d49eeb4c155cd0": {
         "rows": [],
@@ -437,8 +437,8 @@
     }
   },
   "branch_tree_scan": {
-    "fetched": 4,
-    "reused": 66,
+    "fetched": 3,
+    "reused": 67,
     "incomplete": 0,
     "cached_heads": 70
   },
