@@ -385,5 +385,61 @@ class GuardianTests(unittest.TestCase):
             self.assertEqual(uploaded["artifact-123.zip"], original)
 
 
+class BranchTreeCacheTests(unittest.TestCase):
+    def branch(self, name, pin):
+        return {'name': name, 'commit': {'sha': pin}}
+
+    def tree(self, size=26*guardian.MIB, truncated=False):
+        return {'truncated':truncated,'tree':[{'path':'proof.json','sha':'c'*40,'size':size}]}
+
+    def test_exact_pins_reuse_and_branch_names(self):
+        report={}; errors=[]
+        branches=[self.branch('main','a'*40),self.branch('old','b'*40)]
+        with patch.object(guardian,'paged',return_value=branches),patch.object(guardian,'api',return_value=self.tree()) as read:
+            expected=guardian.scan_branch_trees('owner/repo',None,report,errors)
+            self.assertEqual(read.call_count,2)
+            self.assertEqual(len(expected),2)
+        fresh={}
+        with patch.object(guardian,'paged',return_value=[self.branch('renamed','a'*40),self.branch('old','b'*40)]),patch.object(guardian,'api') as read:
+            result=guardian.scan_branch_trees('owner/repo',report,fresh,errors)
+            read.assert_not_called()
+        self.assertEqual(result,[{**expected[0],'branch':'renamed'},expected[1]])
+        self.assertEqual(fresh['branch_tree_scan']['reused'],2)
+
+    def test_changed_pin_and_tamper(self):
+        report={}; errors=[]
+        with patch.object(guardian,'paged',return_value=[self.branch('main','a'*40)]),patch.object(guardian,'api',return_value=self.tree()):
+            guardian.scan_branch_trees('owner/repo',None,report,errors)
+        report['branch_tree_cache']['entries']['a'*40]['rows'][0]['bytes']+=1
+        with patch.object(guardian,'paged',return_value=[self.branch('main','a'*40),self.branch('new','b'*40)]),patch.object(guardian,'api',return_value=self.tree()) as read:
+            result=guardian.scan_branch_trees('owner/repo',report,{},errors)
+            self.assertEqual(read.call_count,2)
+        self.assertEqual(result[0]['bytes'],26*guardian.MIB)
+
+    def test_truncation_not_cached(self):
+        report={}; errors=[]
+        with patch.object(guardian,'paged',return_value=[self.branch('main','a'*40)]),patch.object(guardian,'api',return_value=self.tree(truncated=True)):
+            self.assertEqual(len(guardian.scan_branch_trees('owner/repo',None,report,errors)),1)
+        self.assertEqual(report['branch_tree_cache']['entries'],{})
+        self.assertEqual(errors,['tree main: truncated'])
+
+    def test_empty_tree_and_repository_isolation(self):
+        report={}; errors=[]
+        with patch.object(guardian,'paged',return_value=[self.branch('main','a'*40)]),patch.object(guardian,'api',return_value=self.tree(0)):
+            self.assertEqual(guardian.scan_branch_trees('owner/repo',None,report,errors),[])
+        with patch.object(guardian,'paged',return_value=[self.branch('main','a'*40)]),patch.object(guardian,'api',return_value=self.tree()) as read:
+            self.assertEqual(len(guardian.scan_branch_trees('owner/other',report,{},errors)),1)
+            read.assert_called_once()
+
+    def test_budget_and_duplicate_heads(self):
+        report={}; errors=[]
+        branches=[self.branch(str(i),f'{i:040x}') for i in range(520)] + [self.branch('duplicate','0'*40)]
+        with patch.object(guardian,'paged',return_value=branches),patch.object(guardian,'api',return_value=self.tree(0)) as read:
+            self.assertEqual(guardian.scan_branch_trees('owner/repo',None,report,errors),[])
+            self.assertEqual(read.call_count,520)
+        self.assertEqual(len(report['branch_tree_cache']['entries']),512)
+        self.assertLess(len(json.dumps(report['branch_tree_cache'])),256*1024)
+
+
 if __name__ == '__main__':
     unittest.main()
