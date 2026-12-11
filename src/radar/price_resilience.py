@@ -125,6 +125,17 @@ def yahoo_single_bars(ticker: str, period: str) -> pd.DataFrame:
     ))
 
 
+def _through_session(frame: pd.DataFrame, asof: pd.Timestamp | None) -> pd.DataFrame:
+    # Provider misses may normalize to an empty RangeIndex. No observations
+    # exist to clip; comparing that index to a timestamp raises TypeError.
+    return frame.loc[frame.index <= asof] if asof is not None and not frame.empty else frame
+
+
+def _prioritize_exact_gap(names: list[str], recoverable: set[str]) -> list[str]:
+    """Stable partition; retain the rotation order within each tier."""
+    return [t for t in names if t in recoverable] + [t for t in names if t not in recoverable]
+
+
 def _replacement_quality(candidate: pd.DataFrame, primary: pd.DataFrame | None,
                          benchmark: pd.DataFrame | None, asof) -> str | None:
     """Validate the complete replacement on the actual benchmark calendar."""
@@ -177,7 +188,7 @@ def download_bars(
     bars = {t: normalize(frame) for t, frame in bars.items() if t in names}
     if required_asof is not None:
         required_asof = pd.Timestamp(required_asof).normalize()
-        bars = {t: frame.loc[frame.index <= required_asof] for t, frame in bars.items()}
+        bars = {t: _through_session(frame, required_asof) for t, frame in bars.items()}
     bars = {t: frame for t, frame in bars.items() if not frame.empty}
     providers = {t: "YAHOO_ADJUSTED" for t in bars}
     missing = [t for t in names if t not in bars]
@@ -189,6 +200,7 @@ def download_bars(
         benchmark.index[-1] if benchmark is not None and not benchmark.empty else None)
     impaired = []
     impairment_reasons = {}
+    exact_gap_targets: set[str] = set()
     # An explicitly required NYSE session may never fall back to an older
     # SPY close. Give an impaired benchmark first recovery priority.
     if required_asof is not None and (benchmark is None or len(benchmark) < 215
@@ -199,6 +211,7 @@ def download_bars(
             impairment_reasons["SPY"] = "MISSING_REQUIRED_BENCHMARK_SESSION"
         benchmark = None
     if asof is not None and benchmark is not None:
+        prior_calendar = benchmark.index[benchmark.index < asof][-199:]
         for ticker in names:
             if ticker == "SPY" or ticker not in bars:
                 continue
@@ -219,6 +232,15 @@ def download_bars(
                 continue
             impaired.append(ticker)
             impairment_reasons[ticker] = reason
+            if (required_asof is not None
+                    and reason in {"MISSING_ASOF_CLOSE", "MISSING_ASOF_VOLUME"}
+                    and len(prior_calendar) == 199
+                    and recent.reindex(prior_calendar)["Close"].notna().all()):
+                # An exact current-bar gap with an intact lead-in is more
+                # likely to be repaired by a second provider than sparse
+                # history or an invalid instrument. All replacements still
+                # pass the same whole-series/overlap verification.
+                exact_gap_targets.add(ticker)
     # Prioritise the benchmark, then missing symbols, then unusable features.
     # Keep the same symbol budget across re-checks and secondary attempts.
     priority_missing = sorted(missing, key=lambda t: (t != "SPY", names.index(t)))
@@ -238,7 +260,7 @@ def download_bars(
     shift = 0
     if asof is not None and len(rotating) > max(0, available - len(priority_missing) - len(known_recovered)):
         shift = (int(asof.toordinal()) + recovery_round * max(1, available-len(priority_missing)-len(known_recovered))) % len(rotating)
-    rotated = rotating[shift:] + rotating[:shift]
+    rotated = _prioritize_exact_gap(rotating[shift:] + rotating[:shift], exact_gap_targets)
     ordered = list(dict.fromkeys(benchmark_first + known_recovered + priority_missing + rotated))
     # The original impairment lists include previous targets for audit.
     impaired = list(impairment_reasons)
@@ -255,8 +277,7 @@ def download_bars(
         for ticker in selected:
             try:
                 candidate = normalize(retry(ticker, period))
-                if required_asof is not None:
-                    candidate = candidate.loc[candidate.index <= required_asof]
+                candidate = _through_session(candidate, required_asof)
                 quality = ("NO_VALID_BENCHMARK" if benchmark is None and ticker != "SPY"
                            else _replacement_quality(candidate, bars.get(ticker), None if ticker == "SPY" else benchmark, asof))
                 if quality is not None:
@@ -295,7 +316,8 @@ def download_bars(
             # fallback budget covered all impaired symbols.
             slots = max(1, independent_limit - reserve - int("SPY" in pending))
             offset = ((int(asof.toordinal()) + recovery_round) * slots) % len(partial_pending)
-            partial_pending = partial_pending[offset:] + partial_pending[:offset]
+            partial_pending = _prioritize_exact_gap(partial_pending[offset:] + partial_pending[:offset],
+                                                    exact_gap_targets)
             independent_order = (["SPY"] if "SPY" in pending else []) + (
                 missing_pending[:reserve] + partial_pending + missing_pending[reserve:])
     # Retest previously verified independent targets first, not the same
@@ -308,8 +330,7 @@ def download_bars(
     for ticker in independent_attempted:
         try:
             candidate = normalize(independent(ticker, period))
-            if required_asof is not None:
-                candidate = candidate.loc[candidate.index <= required_asof]
+            candidate = _through_session(candidate, required_asof)
             quality = ("NO_VALID_BENCHMARK" if benchmark is None and ticker != "SPY"
                        else _replacement_quality(candidate, bars.get(ticker), None if ticker == "SPY" else benchmark, asof))
             if quality is not None:
@@ -343,8 +364,7 @@ def download_bars(
     for ticker in attempted:
         try:
             frame = normalize(secondary(ticker))
-            if required_asof is not None:
-                frame = frame.loc[frame.index <= required_asof]
+            frame = _through_session(frame, required_asof)
             quality = ("NO_VALID_BENCHMARK" if benchmark is None and ticker != "SPY"
                        else _replacement_quality(frame, bars.get(ticker), None if ticker == "SPY" else benchmark, asof))
             if quality is not None:
@@ -384,6 +404,8 @@ def download_bars(
         "independent_unreached_due_to_budget": max(0, len(pending) - len(independent_attempted)) if independent is not None else 0,
         "unreached_due_to_budget": len(ordered) - len(selected),
         "recovery_rotation": shift,
+        "exact_gap_priority_targets": sorted(exact_gap_targets),
+        "exact_gap_priority_selected": [t for t in selected if t in exact_gap_targets],
         "partial_series_detected": len(impaired),
         "partial_series_recovered": (len(recovered_impaired) + sum(t in impaired for t in retry_recovered)
                                      + sum(t in impaired for t in independent_recovered)),
