@@ -104,17 +104,40 @@ def slot_outputs(**values: str) -> None:
                 output.write(f"{name}={value}\n")
 
 
+def _exact_benchmark_mask(frame: pd.DataFrame, session: date) -> pd.Series:
+    dates = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+    return (dates == session.isoformat()) & (frame["ticker"] == sources()["benchmark"])
+
+
 def close_price_receipt(price_frame: pd.DataFrame, session: date) -> dict:
-    """Verify the canonical benchmark actually contains the scheduled close."""
+    """Verify one unambiguous canonical benchmark closing price for the exact session."""
     day = session.isoformat()
     if {"ticker", "date", "close"}.issubset(price_frame.columns):
-        dates = pd.to_datetime(price_frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
         closes = pd.to_numeric(price_frame.loc[
-            (dates == day) & (price_frame["ticker"] == sources()["benchmark"]), "close"
+            _exact_benchmark_mask(price_frame, session), "close"
         ], errors="coerce")
-        if ((closes > 0) & (closes < float("inf"))).any():
+        if not closes.empty and ((closes > 0) & (closes < float("inf"))).all() and closes.nunique() == 1:
             return {"ok": True, "session": day}
     return {"ok": False, "expected_session": day, "error": "Closing benchmark price not available"}
+
+
+def scheduled_close_prices(prices_mod, session: date) -> dict:
+    fetched = update_prices(prices_mod, period="10d", close_session=session)
+    receipt = close_price_receipt(fetched, session)
+    if receipt["ok"]:
+        return receipt
+    # Recovery writes exact completed-session rows to the same canonical price
+    # table. Its JSON alone is not proof of a close or a substitute for the row.
+    recovery = store.load_json("price_recovery")
+    if (recovery.get("scope") == "PRICE_DATA_ONLY_NOT_CLOSE_SLOT_OR_RESEARCH_DECISION"
+            and recovery.get("session") == session.isoformat()
+            and recovery.get("benchmark_verified") is True
+            and close_price_receipt(store.read("prices"), session)["ok"]):
+        log.info("Radar kapanış referansı doğrulanmış fiyat kurtarma kaydından okundu: %s %s",
+                 sources()["benchmark"], session)
+        return {"ok": True, "session": session.isoformat(), "via": "verified_price_recovery"}
+    log.error("Kapanış referans fiyatı doğrulanamadı: %s %s", sources()["benchmark"], session)
+    return receipt
 
 
 def _since(state: dict, source: str) -> date:
@@ -271,10 +294,13 @@ def ingest(slot: str, state: dict, run_status: dict, only: list[str] | None = No
                 run_status[name] = {"ok": False, "error": str(exc)[:300]}
     if slot == "close":
         try:
-            fetched = update_prices(prices, period="10d")
-            run_status["prices"] = (close_price_receipt(fetched, close_session)
-                                    if close_session is not None else {"ok": True})
+            if close_session is not None:
+                run_status["prices"] = scheduled_close_prices(prices, close_session)
+            else:
+                update_prices(prices, period="10d")
+                run_status["prices"] = {"ok": True}
         except Exception as exc:
+            log.error("Kapanış fiyat işlemi başarısız: %s", str(exc)[:300])
             run_status["prices"] = {"ok": False, "error": str(exc)[:300]}
     return pd.concat([f for f in frames if f is not None and not f.empty], ignore_index=True) if frames else pd.DataFrame()
 
@@ -349,11 +375,21 @@ def price_tickers(extra_limit: int | None = None) -> list[str]:
     return sorted(set(base + extra + investments.tickers() + insiders.tickers()))
 
 
-def update_prices(prices_mod, period: str) -> pd.DataFrame:
-    df = prices_mod.fetch(price_tickers(), period=period)
+def update_prices(prices_mod, period: str, *, close_session: date | None = None) -> pd.DataFrame:
+    tickers = price_tickers()
+    options = {}
+    if close_session is not None:
+        benchmark = sources()["benchmark"]
+        tickers = [benchmark] + [ticker for ticker in tickers if ticker != benchmark]
+        options["required_close"] = (benchmark, close_session.isoformat())
+    df = prices_mod.fetch(tickers, period=period, **options)
     if not df.empty:
         df = df.copy()
         df["close"] = pd.to_numeric(df["close"], errors="coerce")
+        if close_session is not None and not close_price_receipt(df, close_session)["ok"]:
+            # Do not let a bad or conflicting fetched quote overwrite an
+            # already saved exact-session benchmark.
+            df = df.loc[~_exact_benchmark_mask(df, close_session)]
         df = df.dropna(subset=["close"])
         store.upsert("prices", df, ["date", "ticker"])
     return df
