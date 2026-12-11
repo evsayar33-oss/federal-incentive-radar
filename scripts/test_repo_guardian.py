@@ -441,5 +441,52 @@ class BranchTreeCacheTests(unittest.TestCase):
         self.assertLess(len(json.dumps(report['branch_tree_cache'])),256*1024)
 
 
+class CapacityForecastTests(unittest.TestCase):
+    def test_sustained_growth_and_single_spike(self):
+        t=datetime(2026,12,11,tzinfo=timezone.utc)
+        old=None
+        for i,v in enumerate((100,110,120,130,300)):
+            now=t+timedelta(days=i)
+            h=guardian.capacity_forecast({'cache_bytes':v},{'cache_bytes':400},old,now)
+            old={'observed_at':now.isoformat(),'metrics':{'cache_bytes':v},'capacity_history':h}
+        f=h['forecasts']['cache_bytes']
+        self.assertEqual(f['median_growth_bytes_per_day'],10)
+        self.assertEqual(f['stress_growth_bytes_per_day'],170)
+        self.assertEqual(f['days_to_warning_budget'],10)
+        self.assertEqual(f['projected_bytes']['7'],{'baseline':370,'stress':1490})
+
+    def test_bound_and_no_missing_data_as_zero(self):
+        t=datetime(2026,12,11,tzinfo=timezone.utc); old=None
+        for i in range(50):
+            now=t+timedelta(days=i)
+            v={'cache_bytes':i} if i!=49 else {}
+            h=guardian.capacity_forecast(v,{'cache_bytes':400},old,now)
+            old={'observed_at':now.isoformat(),'metrics':v,'capacity_history':h}
+        self.assertLessEqual(len(h['samples']),32)
+        self.assertNotIn('cache_bytes',h['forecasts'])
+
+    def test_invalid_prior_and_same_day(self):
+        t=datetime(2026,12,11,tzinfo=timezone.utc)
+        old={'observed_at':t.isoformat(),'metrics':{'cache_bytes':50},'capacity_history':{'schema':1,'samples':[None,{'observed_at':(t+timedelta(days=2)).isoformat(),'metrics':{'cache_bytes':999}}]}}
+        h=guardian.capacity_forecast({'cache_bytes':60},{'cache_bytes':100},old,t+timedelta(hours=1))
+        self.assertEqual(len(h['samples']),1)
+        self.assertEqual(h['forecasts']['cache_bytes']['basis'],'INSUFFICIENT_HISTORY')
+
+    def test_no_growth_is_not_infinite_capacity(self):
+        t=datetime(2026,12,11,tzinfo=timezone.utc);old=None
+        for i in range(4):
+            now=t+timedelta(days=i);v={'cache_bytes':100-i}
+            h=guardian.capacity_forecast(v,{'cache_bytes':200},old,now)
+            old={'observed_at':now.isoformat(),'metrics':v,'capacity_history':h}
+        self.assertIsNone(h['forecasts']['cache_bytes']['days_to_warning_budget'])
+        self.assertEqual(h['forecasts']['cache_bytes']['median_growth_bytes_per_day'],0)
+
+    def test_seven_day_drain_uses_existing_ceiling(self):
+        now=datetime(2026,12,11,tzinfo=timezone.utc)
+        for count,days,expected in ((28,6,28),(100,7,60),(100,10,20),(5,6,20)):
+            rows=[{'expires_at':(now+timedelta(days=days)).isoformat()}]*count
+            self.assertEqual(guardian.archive_batch_limit(rows,now),expected)
+
+
 if __name__ == '__main__':
     unittest.main()
