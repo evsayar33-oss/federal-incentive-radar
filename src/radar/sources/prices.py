@@ -142,7 +142,20 @@ def _stooq(ticker: str) -> pd.DataFrame:
     return pd.DataFrame({"date": frame["Date"], "ticker": ticker, "close": frame["Close"]})
 
 
-def fetch(tickers: list[str], period: str = "3y") -> pd.DataFrame:
+def _required_rows(frame: pd.DataFrame, requirement: tuple[str, str]) -> pd.DataFrame:
+    ticker, session = requirement
+    if frame.empty or not {"ticker", "date", "close"}.issubset(frame.columns):
+        return frame.iloc[:0]
+    dates = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+    rows = frame.loc[(frame["ticker"].map(_normalize_ticker) == ticker) & (dates == session)]
+    closes = pd.to_numeric(rows["close"], errors="coerce")
+    if closes.nunique() != 1 or not ((closes > 0) & (closes < float("inf"))).all():
+        return rows.iloc[:0]
+    return rows
+
+
+def fetch(tickers: list[str], period: str = "3y", *,
+          required_close: tuple[str, str] | None = None) -> pd.DataFrame:
     """Fetch prices with bounded provider traffic; missing prices are non-fatal."""
     # dict.fromkeys preserves the priority order supplied by the caller.
     normalized = [_normalize_ticker(ticker) for ticker in (tickers or [])]
@@ -165,6 +178,9 @@ def fetch(tickers: list[str], period: str = "3y") -> pd.DataFrame:
         frame = pd.DataFrame(columns=["date", "ticker", "close"])
         missing = set(tickers)
 
+    if required_close is not None and _required_rows(frame, required_close).empty:
+        missing.add(required_close[0])
+
     from .fallbacks import yahoo_chart
 
     chart_range = period if period in (
@@ -181,6 +197,8 @@ def fetch(tickers: list[str], period: str = "3y") -> pd.DataFrame:
     for ticker in attempted:
         try:
             result = yahoo_chart(ticker, chart_range)
+            if result is not None and required_close is not None and ticker == required_close[0]:
+                result = _required_rows(result, required_close)
             if result is not None and not result.empty:
                 result = result.copy()
                 if "ticker" in result.columns:
@@ -197,6 +215,8 @@ def fetch(tickers: list[str], period: str = "3y") -> pd.DataFrame:
 
         try:
             result = _stooq(ticker)
+            if result is not None and required_close is not None and ticker == required_close[0]:
+                result = _required_rows(result, required_close)
             if result is not None and not result.empty:
                 extras.append(result)
         except Exception:

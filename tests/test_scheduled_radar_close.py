@@ -106,3 +106,74 @@ def test_workflow_native_timezone_and_bounded_receipt_retries():
     publication = next(s for s in doc["jobs"]["run"]["steps"] if s.get("id") == "publication")
     assert "steps.radar_slot.outputs.attempted == 'true'" in publication["if"]
     assert "inputs.mode != 'close-recovery'" in publication["if"]
+
+
+def _close_rows(*rows):
+    return pd.DataFrame(rows, columns=["ticker", "date", "close"])
+
+
+def test_close_reuses_exact_recovered_benchmark_without_overwriting_it(monkeypatch, tmp_path):
+    from radar.sources import prices
+
+    day = date(2026, 12, 10)
+    monkeypatch.setenv("RADAR_STORE", str(tmp_path))
+    monkeypatch.setattr(run, "price_tickers", lambda: ["AAA", "SPY"])
+    run.store.write("prices", _close_rows(("SPY", str(day), 703.5)))
+    run.store.save_json("price_recovery", {
+        "scope": "PRICE_DATA_ONLY_NOT_CLOSE_SLOT_OR_RESEARCH_DECISION",
+        "session": str(day), "benchmark_verified": True,
+    })
+
+    def fetch(tickers, period, *, required_close):
+        assert tickers == ["SPY", "AAA"]
+        assert period == "10d"
+        assert required_close == ("SPY", str(day))
+        return _close_rows(("SPY", "2026-12-09", 701), ("SPY", str(day), float("inf")),
+                           ("AAA", str(day), 45))
+
+    monkeypatch.setattr(prices, "fetch", fetch)
+    status = {}
+    monkeypatch.setattr(run, "INTRADAY_SOURCES", [])
+    run.ingest("close", {}, status, close_session=day)
+    assert status["prices"] == {"ok": True, "session": str(day), "via": "verified_price_recovery"}
+    rows = run.store.read("prices")
+    assert rows.loc[(rows.ticker == "SPY") & (rows.date == str(day)), "close"].tolist() == [703.5]
+    assert set(rows.ticker) == {"SPY", "AAA"}
+    assert not run.store.load_json("last_run")  # Price validation is not publication.
+
+
+@pytest.mark.parametrize("receipt_session,verified,rows", [
+    ("2026-12-09", True, [("SPY", "2026-12-10", 703.5)]),
+    ("2026-12-10", False, [("SPY", "2026-12-10", 703.5)]),
+    ("2026-12-10", True, [("SPY", "2026-12-09", 701), ("XLK", "2026-12-10", 200)]),
+    ("2026-12-10", True, [("SPY", "2026-12-10", 703.5), ("SPY", "2026-12-10", 702)]),
+])
+def test_close_recovery_fails_closed_for_stale_unverified_or_ambiguous_evidence(
+        monkeypatch, caplog, receipt_session, verified, rows):
+    from radar.sources import prices
+
+    monkeypatch.setattr(run, "update_prices", lambda *a, **k: _close_rows())
+    monkeypatch.setattr(run.store, "load_json", lambda *a: {
+        "scope": "PRICE_DATA_ONLY_NOT_CLOSE_SLOT_OR_RESEARCH_DECISION",
+        "session": receipt_session, "benchmark_verified": verified,
+    })
+    monkeypatch.setattr(run.store, "read", lambda *a: _close_rows(*rows))
+    assert run.scheduled_close_prices(prices, date(2026, 12, 10))["ok"] is False
+    assert "Kapanış referans fiyatı doğrulanamadı" in caplog.text
+
+
+def test_benchmark_with_only_old_yahoo_data_gets_exact_session_fallback(monkeypatch):
+    from radar.sources import fallbacks, prices
+
+    session = "2026-12-10"
+    stale = _close_rows(("SPY", "2026-12-09", 701))
+    calls = []
+    monkeypatch.setattr(prices, "_MAX_FALLBACK_SYMBOLS", 1)
+    monkeypatch.setattr(prices, "_yfinance", lambda *a: stale.copy())
+    monkeypatch.setattr(fallbacks, "yahoo_chart", lambda t, *a: calls.append(("chart", t)) or stale)
+    monkeypatch.setattr(prices, "_stooq",
+                        lambda t: calls.append(("stooq", t)) or _close_rows((t, session, 703.5)))
+    fetched = prices.fetch(["SPY", "AAA"], period="10d", required_close=("SPY", session))
+    assert calls == [("chart", "SPY"), ("stooq", "SPY")]
+    assert run.close_price_receipt(fetched, date.fromisoformat(session))["ok"]
+    assert fetched.loc[fetched.date == session, "close"].tolist() == [703.5]
