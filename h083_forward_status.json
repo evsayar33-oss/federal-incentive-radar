@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "information_only": true,
+  "broker_ordering": false,
+  "last_attempt_utc": "2026-12-11T23:43:45.068474+00:00",
+  "error_type": "RuntimeError",
+  "error": "İleri izleme veri/akış hatası; yeni karar yok."
+}

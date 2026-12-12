@@ -1,0 +1,13 @@
+{
+  "status": "PRICE_DATA_RECOVERED",
+  "ok": true,
+  "benchmark_verified": true,
+  "session": "2026-12-11",
+  "observed_at": "2026-12-11T23:45:30.243936+00:00",
+  "attempted": true,
+  "requested": 2407,
+  "priced": 2077,
+  "coverage": 0.8628998753635231,
+  "new_rows": 2077,
+  "scope": "PRICE_DATA_ONLY_NOT_CLOSE_SLOT_OR_RESEARCH_DECISION"
+}
