@@ -40,3 +40,33 @@ def test_price_failed_write_keeps_previous_bytes(tmp_path,monkeypatch):
     with pytest.raises(OSError):store.write("prices",df)
     assert path.read_bytes()==before
     assert sorted(x.name for x in tmp_path.iterdir())==["prices.parquet"]
+
+
+def test_exact_noop_price_upsert_skips_write_but_changed_price_does_not(tmp_path,monkeypatch):
+    pytest.importorskip("pyarrow")
+    monkeypatch.setattr(store,"store_dir",lambda:tmp_path)
+    monkeypatch.setattr(store,"FORMAT","parquet")
+    df=fixture();store.write("prices",df)
+    target=tmp_path/"prices.parquet";before=target.read_bytes()
+    original=store.write;calls=[]
+    def record(name,value):
+        calls.append(name);return original(name,value)
+    monkeypatch.setattr(store,"write",record)
+    # keep=first preserves existing row order and values.
+    store.upsert("prices",df.iloc[[0]],["date","ticker"],keep="first")
+    assert not calls
+    assert target.read_bytes()==before
+    change=df.iloc[[0]].copy();change["close"]=101.0
+    store.upsert("prices",change,["date","ticker"],keep="last")
+    assert calls==["prices"]
+    assert store.read("prices").query("ticker=='SPY' and date=='2026-12-09'").iloc[0]["close"]==101.0
+
+def test_legacy_codec_rewritten_not_skipped(tmp_path,monkeypatch):
+    pa=pytest.importorskip("pyarrow")
+    if not pa.Codec.is_available("zstd"):pytest.skip("zstd unavailable")
+    monkeypatch.setattr(store,"store_dir",lambda:tmp_path)
+    monkeypatch.setattr(store,"FORMAT","parquet")
+    df=fixture();df.to_parquet(tmp_path/"prices.parquet",compression="snappy",index=False)
+    assert not store.unchanged_price_snapshot(store.read("prices"),df)
+    store.upsert("prices",df.iloc[[0]],["date","ticker"],keep="first")
+    assert store.unchanged_price_snapshot(store.read("prices"),df)
