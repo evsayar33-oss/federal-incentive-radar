@@ -65,3 +65,18 @@ overwritten. The separate `research/native-grid-forward` branch contains
 only this bounded state. These are hypothetical close marks and never fill,
 PAPER/LIVE approval, validated alpha, or an order. The existing price archive
 still does not establish historical point-in-time membership.
+
+### Early order-free observation, separate from qualification
+
+A small exploratory lane freezes at most six distinct rule families from actual
+matched asset/SPY history that shows positive net and relative results at 1×.
+It requires at least three exact entry sessions and three distinct tickers as a
+minimum diversity screen, not evidence that the issuers or events are independent.
+At most one rule per family is selected by evidence coverage, not by the largest
+reported return. The 2× calculation remains descriptive. Rules are open to new
+events for 90 days after registration; only later events qualify, with a cap of
+12 new observations per run and 240 in the early lane. Existing marks remain
+immutable; once a rule appears in the strict lane the early lane only settles
+its already registered observations. This pilot does not change the strict
+40/40, 12-month and statistical qualification checks or H083 and cannot approve
+PAPER or live trading. Retrospective scores and 90 days alone do not prove an edge.

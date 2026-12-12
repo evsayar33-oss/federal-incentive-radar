@@ -435,10 +435,18 @@ def main(argv=None) -> int:
         if prices.duplicated(["date", "ticker"]).any():
             raise ValueError("Ambiguous duplicate instrument/session rows in grid price input")
         old = json.loads(args.native_grid_state.read_text()) if args.native_grid_state.exists() else {}
+        observed_utc = datetime.now(timezone.utc)
         state = native_grid_forward.advance(
-            old, eligibility, events, series, observed_utc=datetime.now(timezone.utc),
+            old, eligibility, events, series, observed_utc=observed_utc,
             source_commit=args.input_commit,
         )
+        strict_rules = {tuple(c["admission"]["rule"]) for c in state["candidates"].values()}
+        early = native_grid_forward.advance(
+            state.get("early_exploration", {}), eligibility, events, series,
+            observed_utc=observed_utc, source_commit=args.input_commit,
+            early=True, strict_rules=strict_rules,
+        )
+        state["early_exploration"] = early
         report = {"schema": native_grid_forward.SCHEMA, "gates": native_grid_forward.GATE,
                   "tested": len(eligibility), "admitted": len(state["candidates"]),
                   "registered": len(state["observations"]),
@@ -446,6 +454,12 @@ def main(argv=None) -> int:
                   "observation_limit": native_grid_forward.MAX_OBSERVATIONS,
                   "registration_limit_per_run": native_grid_forward.MAX_NEW_PER_RUN,
                   "orders_allowed": False, "note": native_grid_forward.NOTE,
+                  "early_exploration": {"schema": early["schema"],
+                     "policy": native_grid_forward.EARLY_POLICY,
+                     "admitted": len(early["candidates"]),
+                     "registered": len(early["observations"]),
+                     "settled": sum("settlement" in o for o in early["observations"].values()),
+                     "not_qualified_or_validated_alpha": True, "orders_allowed": False},
                   "evidence": eligibility}
         (output / "native_grid_forward_report.json").write_text(
             json.dumps(report, ensure_ascii=False, allow_nan=False))

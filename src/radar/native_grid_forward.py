@@ -16,6 +16,10 @@ from . import alpha_discovery as alpha
 from . import native_event_grid as grid
 
 SCHEMA = "federal_native_grid_first_seen_v1"
+EARLY_SCHEMA = "federal_native_grid_early_observation_v1"
+EARLY_POLICY = {"max_candidates": 6, "max_per_family": 1, "days_open_for_new_events": 90,
+                "min_distinct_tickers": 3, "min_distinct_entry_sessions": 3,
+                "max_observations": 240, "max_new_per_run": 12}
 MAX_OBSERVATIONS = 2400
 MAX_NEW_PER_RUN = 64
 NOTE = "Research close marks only; no PAPER/LIVE approval or orders."
@@ -55,7 +59,7 @@ def evaluate(events, prices):
             batches[event["family"]].append((event, result))
     rows = []
     for family, n, mode, horizon, direction in grid.RULES:
-        held, development, holdout = {}, 0, []
+        held, development, holdout, tickers = {}, 0, [], set()
         for e, (features, marks) in batches[family]:
             if grid.qualifies(features.get(n, {}), mode) is not True or horizon not in marks:
                 continue
@@ -67,6 +71,7 @@ def evaluate(events, prices):
                 development += 1
             if entry >= alpha.HOLDOUT_START:
                 one, two = grid.COSTS
+                tickers.add(e["ticker"])
                 holdout.append((entry, direction * raw - one,
                                 direction * (raw - bench) - one,
                                 direction * raw - two, direction * (raw - bench) - two))
@@ -78,7 +83,10 @@ def evaluate(events, prices):
             v, p = alpha._month_bootstrap(frame)
             lower = v if isfinite(v) else None
         rows.append({"rule": [family, n, mode, horizon, direction], "development": development,
-                     "holdout": len(holdout), "months": months, "net_1x": _stat([x[1] for x in holdout]),
+                     "holdout": len(holdout), "months": months,
+                     "exact_entry_sessions": len({row[0] for row in holdout}),
+                     "distinct_tickers_not_independent_issuers": len(tickers),
+                     "net_1x": _stat([x[1] for x in holdout]),
                      "excess_1x": _stat([x[2] for x in holdout]), "net_2x": _stat([x[3] for x in holdout]),
                      "excess_2x": _stat([x[4] for x in holdout]), "bootstrap_lower_1x": lower, "_p": p})
     for row, q in zip(rows, alpha._bh([row["_p"] for row in rows])):
@@ -101,30 +109,61 @@ def _mark(prices, ticker, day):
     return vals
 
 
-def advance(state, evidence, events, prices, *, observed_utc, source_commit, calendar=None):
+def _early_selection(evidence, candidates, strict_rules):
+    # Minimum spread is an anti-duplication entry screen, not proof of precision
+    # or independence. Never pick the highest retrospective return among peers.
+    occupied = {x["admission"]["rule"][0] for x in candidates.values()}
+    free = EARLY_POLICY["max_candidates"] - len(candidates)
+    chosen = []
+    usable = [r for r in evidence if r["blocked_by"]
+              and tuple(r["rule"]) not in strict_rules
+              and r.get("exact_entry_sessions", 0) >= EARLY_POLICY["min_distinct_entry_sessions"]
+              and r.get("distinct_tickers_not_independent_issuers", 0) >= EARLY_POLICY["min_distinct_tickers"]
+              and all(r.get(k) is not None and isfinite(r[k]) and r[k] > 0
+                      for k in ("net_1x", "excess_1x"))]
+    for row in sorted(usable, key=lambda x: (-x["exact_entry_sessions"],
+                                              -x["distinct_tickers_not_independent_issuers"],
+                                              tuple(x["rule"]))):
+        family = row["rule"][0]
+        if len(chosen) >= free:
+            break
+        if family in occupied:
+            continue
+        occupied.add(family)
+        chosen.append(row)
+    return chosen
+
+
+def advance(state, evidence, events, prices, *, observed_utc, source_commit, calendar=None,
+            early=False, strict_rules=()):
     """Freeze a protocol at first admission; mark only exact later NYSE closes."""
     observed = pd.Timestamp(observed_utc)
     if observed.tzinfo is None or not source_commit:
         raise ValueError("A timezone-aware actual observation and source commit are required")
     observed = observed.tz_convert("UTC")
     now = observed.isoformat()
+    schema = EARLY_SCHEMA if early else SCHEMA
+    strict_rules = set(strict_rules)
     if not state:
-        state = {"schema": SCHEMA, "candidates": {}, "observations": {},
+        state = {"schema": schema, "candidates": {}, "observations": {},
                  "paper_approved": False, "live_allowed": False, "orders_allowed": False}
-    if (state["schema"] != SCHEMA or any(state.get(k) is not False for k in
+    if (state["schema"] != schema or any(state.get(k) is not False for k in
             ("paper_approved", "live_allowed", "orders_allowed"))):
         raise ValueError("Wrong or unsafe grid state schema")
     candidates, observations = state["candidates"], state["observations"]
     if any(pd.Timestamp(x["observed_utc"]) > observed for x in
            list(candidates.values()) + list(observations.values())):
         raise ValueError("Observation clock moved backward")
-    for row in evidence:
-        if row["blocked_by"]:
-            continue
-        key = _key(SCHEMA, *row["rule"])
+    rows = (_early_selection(evidence, candidates, strict_rules) if early
+            else (row for row in evidence if not row["blocked_by"]))
+    for row in rows:
+        key = _key(schema, *row["rule"])
         candidates.setdefault(key, {"observed_utc": now, "source_commit": source_commit,
                                     "admission": row, "costs": list(grid.COSTS)})
-    if len(candidates) > len(grid.RULES) or len(observations) > MAX_OBSERVATIONS:
+    max_candidates = EARLY_POLICY["max_candidates"] if early else len(grid.RULES)
+    max_observations = EARLY_POLICY["max_observations"] if early else MAX_OBSERVATIONS
+    max_new = EARLY_POLICY["max_new_per_run"] if early else MAX_NEW_PER_RUN
+    if len(candidates) > max_candidates or len(observations) > max_observations:
         raise ValueError("Grid state exceeded observation budget")
     if not candidates:
         return state
@@ -168,9 +207,14 @@ def advance(state, evidence, events, prices, *, observed_utc, source_commit, cal
             continue
         values, _ = features
         for key, candidate in sorted(candidates.items()):
-            if len(observations) >= MAX_OBSERVATIONS or new_count >= MAX_NEW_PER_RUN:
+            if len(observations) >= max_observations or new_count >= max_new:
                 return state
-            family, n, mode, horizon, direction = candidate["admission"]["rule"]
+            rule = candidate["admission"]["rule"]
+            if early and (tuple(rule) in strict_rules or
+                          observed > pd.Timestamp(candidate["observed_utc"]) + pd.Timedelta(
+                              days=EARLY_POLICY["days_open_for_new_events"])):
+                continue  # Keep old marks but do not add duplicate or expired observations.
+            family, n, mode, horizon, direction = rule
             if (event["family"] != family or event["known"] <= pd.Timestamp(candidate["observed_utc"])
                     or (key, event["ticker"]) in busy or len(future) <= horizon
                     or grid.qualifies(values.get(n, {}), mode) is not True):
