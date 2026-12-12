@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
+import numpy as np
 
 from .settings import store_dir
 
@@ -70,6 +71,44 @@ def write(name: str, df: pd.DataFrame) -> None:
         df.to_csv(p, index=False, compression="gzip")
 
 
+def unchanged_price_snapshot(old,merged):
+    """Skip only a byte-value-equivalent no-op on the current price codec.
+
+    No price corrections or rows are omitted. Unsupported dtypes, legacy
+    encodings and uncertain comparisons use the existing atomic writer.
+    """
+    if FORMAT!="parquet" or not _path("prices").is_file() or old.empty:
+        return False
+    try:
+        candidate=merged.reset_index(drop=True)
+        if not old.equals(candidate):
+            return False
+        for c in old.columns:
+            left,right=old[c],candidate[c]
+            if isinstance(left.dtype,np.dtype) and left.dtype.kind in "biuf":
+                a,b=left.to_numpy(),right.to_numpy()
+                # Signed zero and all float bit patterns must also agree.
+                bits=np.dtype(f"u{a.dtype.itemsize}")
+                if not np.array_equal(a.view(bits),b.view(bits)):
+                    return False
+            elif left.dtype==object:
+                if any(type(x) not in (str,type(None)) or type(x)!=type(y) or x!=y
+                       for x,y in zip(left,right)):
+                    return False
+            elif isinstance(left.dtype,pd.StringDtype):
+                # Same dtype and pandas value equality already verified.
+                pass
+            else:
+                return False
+        from pyarrow import parquet
+        meta=parquet.ParquetFile(_path("prices")).metadata
+        codec="ZSTD" if pyarrow.Codec.is_available("zstd") else "SNAPPY"
+        return meta.num_row_groups>0 and all(meta.row_group(i).column(j).compression==codec
+                    for i in range(meta.num_row_groups) for j in range(meta.num_columns))
+    except (OSError,ValueError,TypeError,ImportError,AttributeError):
+        return False
+
+
 def upsert(name: str, new: pd.DataFrame, key: list[str] | str, keep: str = "last") -> pd.DataFrame:
     if new is None or new.empty:
         return read(name)
@@ -79,7 +118,8 @@ def upsert(name: str, new: pd.DataFrame, key: list[str] | str, keep: str = "last
     for k in key:
         merged[k] = merged[k].astype(str)
     merged = merged.drop_duplicates(subset=key, keep=keep)
-    write(name, merged)
+    if name!="prices" or not unchanged_price_snapshot(old,merged):
+        write(name, merged)
     return merged
 
 
