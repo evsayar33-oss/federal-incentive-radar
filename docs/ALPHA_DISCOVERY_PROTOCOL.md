@@ -47,3 +47,21 @@ When the independent workflow runs, it emits:
 The independent workflow runs automatically **every Saturday at 05:40 UTC after merge** and can also be triggered manually. Each run publishes a `preregistered_forward_queue.csv` of post-freeze observations awaiting 20-session outcomes. Artifacts expire according to GitHub Actions retention. The workflow does not push to `data` and therefore cannot corrupt active H083 research.
 
 **Decision rule:** No evidence -> no profitable-strategy claim. Positive retrospective results -> prospective investigation only. True profitable alpha requires genuinely prospective, independently time-stamped observations and audited net outperforming benchmark through multiple regimes.
+
+### Isolated native grid forward observation
+
+The existing weekly research Action evaluates the separately versioned native
+event grid using the same development/holdout counts (40/40), 12 holdout
+entry months, positive monthly-cluster lower bound and family-wide BH q ≤ 0.05.
+Admission requires positive standard-cost net and benchmark-relative excess.
+The 50 bp (2×) value is reported but never blocks observation. No original
+five-hypothesis or H083 cohort is changed.
+
+A rule starts from its actual first admission time. Only later source events
+can be registered, and the next NYSE close strictly after registration and
+its fixed holding horizon are frozen. Exact same-session asset and SPY
+prices are required; missing marks stay pending and captured marks are not
+overwritten. The separate `research/native-grid-forward` branch contains
+only this bounded state. These are hypothetical close marks and never fill,
+PAPER/LIVE approval, validated alpha, or an order. The existing price archive
+still does not establish historical point-in-time membership.
