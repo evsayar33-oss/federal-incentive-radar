@@ -14,7 +14,7 @@ on:
       - "tests/test_alpha_discovery.py"
       - ".github/workflows/alpha_discovery.yml"
   push:
-    branches: ['main', 'fix/federal-event-placebo-*', 'fix/federal-native-grid-forward']
+    branches: ['main', 'fix/federal-event-placebo-*', 'fix/federal-native-grid-forward', 'fix/federal-native-grid-early-*']
     paths:
       - "src/radar/alpha_discovery.py"
       - "src/radar/event_placebo.py"
