@@ -412,6 +412,8 @@ def main(argv=None) -> int:
     p.add_argument("--feed", required=True)
     p.add_argument("--relationships")
     p.add_argument("--output", required=True)
+    p.add_argument("--native-grid-state", type=Path)
+    p.add_argument("--input-commit", default="")
     args = p.parse_args(argv)
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
@@ -427,6 +429,28 @@ def main(argv=None) -> int:
     events, _ = prepare_events(feed, relationships, series["SPY"].index.max())
     grid = study(events, series)
     (output / "native_event_grid.json").write_text(json.dumps(grid, ensure_ascii=False, allow_nan=False))
+    if args.native_grid_state is not None:
+        from . import native_grid_forward
+        eligibility = native_grid_forward.evaluate(events, series)
+        if prices.duplicated(["date", "ticker"]).any():
+            raise ValueError("Ambiguous duplicate instrument/session rows in grid price input")
+        old = json.loads(args.native_grid_state.read_text()) if args.native_grid_state.exists() else {}
+        state = native_grid_forward.advance(
+            old, eligibility, events, series, observed_utc=datetime.now(timezone.utc),
+            source_commit=args.input_commit,
+        )
+        report = {"schema": native_grid_forward.SCHEMA, "gates": native_grid_forward.GATE,
+                  "tested": len(eligibility), "admitted": len(state["candidates"]),
+                  "registered": len(state["observations"]),
+                  "settled": sum("settlement" in o for o in state["observations"].values()),
+                  "observation_limit": native_grid_forward.MAX_OBSERVATIONS,
+                  "registration_limit_per_run": native_grid_forward.MAX_NEW_PER_RUN,
+                  "orders_allowed": False, "note": native_grid_forward.NOTE,
+                  "evidence": eligibility}
+        (output / "native_grid_forward_report.json").write_text(
+            json.dumps(report, ensure_ascii=False, allow_nan=False))
+        (output / "native_grid_forward_state.json").write_text(
+            json.dumps(state, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n")
     from .event_placebo import study as placebo_study
     placebo = placebo_study(events, series)
     (output / "event_matched_prior.json").write_text(json.dumps(placebo, ensure_ascii=False, allow_nan=False))

@@ -19,7 +19,7 @@ COSTS=(.0025,.005)
 RULES=tuple((f,n,m,h,s) for f,n,m,h,s in product(FAMILIES,WINDOWS,MODES,HORIZONS,SIDES)
             if m!="event_only" or n==WINDOWS[0])
 
-def signal_features(event,prices):
+def signal_features(event,prices, *, include_marks=True):
     stock=prices.get(event["ticker"]);spy=prices["SPY"]
     if stock is None:return None
     d=spy.index;entry=int(d.searchsorted(event["day"],side="right"));at=entry-1
@@ -40,7 +40,7 @@ def signal_features(event,prices):
         if sector is not None and d[at] in sector.index and dates[0] in sector.index and sector.loc[dates[0]]>0:
             sector_rel=float(sector.loc[d[at]]/sector.loc[dates[0]]-spy.loc[d[at]]/spy.loc[dates[0]])
         value[n]={"relative_pct":pct,"zscore":z,"mean_reference":current/mean-1,"sector_relative":sector_rel}
-    for h in HORIZONS:
+    for h in HORIZONS if include_marks else ():
         end=entry+h
         if end>=len(d) or entry>=len(d):continue
         a,b=d[entry],d[end]

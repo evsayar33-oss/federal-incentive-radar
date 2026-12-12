@@ -1,6 +1,6 @@
 name: Independent Alpha Discovery — pre-registered research
 
-# No scheduled autonomous data mutations. Does not run or alter H083.
+# Isolated research state only. Does not run or alter H083 or the data branch.
 on:
   pull_request:
     paths:
@@ -8,14 +8,17 @@ on:
       - "src/radar/event_placebo.py"
       - "tests/test_event_placebo.py"
       - "src/radar/native_event_grid.py"
+      - "src/radar/native_grid_forward.py"
+      - "tests/test_native_grid_forward.py"
       - "tests/test_native_event_grid.py"
       - "tests/test_alpha_discovery.py"
       - ".github/workflows/alpha_discovery.yml"
   push:
-    branches: ['fix/federal-event-placebo-*']
+    branches: ['main', 'fix/federal-event-placebo-*', 'fix/federal-native-grid-forward']
     paths:
       - "src/radar/alpha_discovery.py"
       - "src/radar/event_placebo.py"
+      - "src/radar/native_grid_forward.py"
       - "tests/test_event_placebo.py"
       - ".github/workflows/alpha_discovery.yml"
   workflow_dispatch:
@@ -47,9 +50,9 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-etl.txt
       - name: Install pinned project research dependencies
-        run: python -m pip install -r requirements-etl.txt pytest
+        run: python -m pip install -r requirements-etl.txt pytest 'pandas_market_calendars>=4.4,<6'
       - name: Test no-lookahead and research-only constraints
-        run: PYTHONPATH=src pytest -q tests/test_alpha_discovery.py tests/test_native_event_grid.py tests/test_event_placebo.py
+        run: PYTHONPATH=src pytest -q tests/test_alpha_discovery.py tests/test_native_event_grid.py tests/test_native_grid_forward.py tests/test_event_placebo.py
       - name: Read published data snapshot without updating data branch
         shell: bash
         run: |
@@ -62,16 +65,56 @@ jobs:
             git show refs/remotes/origin/data:economic_relationships.parquet > /tmp/radar-alpha-input/economic_relationships.parquet
           fi
           echo "INPUT_SNAPSHOT_SHA=$(git rev-parse refs/remotes/origin/data)" >> "$GITHUB_ENV"
-      - name: Execute 5 fixed hypotheses against historical observations
+      - name: Restore isolated native grid observation state
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/radar-grid-state
+          B='refs/heads/research/native-grid-forward'
+          set +e
+          before=$(git ls-remote --exit-code origin "$B")
+          rc=$?
+          set -e
+          if test "$rc" = 0; then
+            sha=$(cut -f1 <<<"$before")
+            git fetch --depth=1 origin "$B"
+            test "$(git rev-parse FETCH_HEAD)" = "$sha"
+            git show "$sha:evidence/native_grid_forward/state.json" > /tmp/radar-grid-state/prior.json
+            printf '%s\n' "$sha" > /tmp/radar-grid-state/parent.txt
+          elif test "$rc" = 2; then
+            printf 'ABSENT\n' > /tmp/radar-grid-state/parent.txt
+          else
+            exit "$rc"
+          fi
+      - name: Execute fixed research hypotheses and read-only price study
         env:
           PYTHONPATH: src
         run: |
+          set -euo pipefail
+          args=()
+          if test -f /tmp/radar-grid-state/parent.txt; then
+            args+=(--native-grid-state /tmp/radar-grid-state/prior.json --input-commit "$INPUT_SNAPSHOT_SHA")
+          fi
           python -m radar.alpha_discovery \
             --prices /tmp/radar-alpha-input/prices.parquet \
             --feed /tmp/radar-alpha-input/event_trade_feed.csv \
             --relationships /tmp/radar-alpha-input/economic_relationships.parquet \
-            --output alpha_discovery_results
+            --output alpha_discovery_results "${args[@]}"
           printf 'DATA_SNAPSHOT_SHA=%s\n' "$INPUT_SNAPSHOT_SHA" | tee alpha_discovery_results/data_snapshot.txt
+          if test -f /tmp/radar-grid-state/parent.txt; then
+            mkdir -p out/grid-publication
+            cp /tmp/radar-grid-state/parent.txt out/grid-publication/
+            cp alpha_discovery_results/native_grid_forward_state.json out/grid-publication/state.json
+          fi
+      - name: Stage bounded native-grid receipt for isolated publisher
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-grid-publication
+          path: out/grid-publication/
+          if-no-files-found: error
+          retention-days: 7
       - name: Export reproducible, isolated research outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -86,3 +129,40 @@ jobs:
         run: |
           probe="$RUNNER_TEMP/repo-resource-$GITHUB_RUN_ID-$GITHUB_JOB/probe.py"
           if test -f "$probe"; then python3 "$probe" finish; else echo "::warning::Resource telemetry unavailable"; fi
+
+  publish-grid:
+    needs: discover
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-grid-publication
+          path: "${{ runner.temp }}/grid-publication"
+      - name: Publish only the bounded forward observation state
+        shell: bash
+        run: |
+          set -euo pipefail
+          B='refs/heads/research/native-grid-forward'
+          SRC="$RUNNER_TEMP/grid-publication"
+          base=$(cat "$SRC/parent.txt")
+          if test "$base" = ABSENT; then
+            git checkout --orphan isolated-grid
+            git rm -rf . >/dev/null
+          else
+            [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+            git fetch --depth=1 origin "$B"
+            test "$(git rev-parse FETCH_HEAD)" = "$base"
+            git checkout --detach "$base"
+          fi
+          test "$(wc -c < "$SRC/state.json")" -le 10485760
+          mkdir -p evidence/native_grid_forward
+          cp "$SRC/state.json" evidence/native_grid_forward/state.json
+          git add evidence/native_grid_forward/state.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'research: advance isolated first-seen grid evidence [skip ci]'
+          git push origin HEAD:"$B"
