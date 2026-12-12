@@ -171,6 +171,7 @@ def download_bars(
     yahoo_loader: Callable[[list[str], str], tuple[dict[str, pd.DataFrame], list[str]]] | None = None,
     single_loader: Callable[[str, str], pd.DataFrame] | None = None,
     independent_loader: Callable[[str, str], pd.DataFrame] | None = None,
+    dated_loader: Callable[[str, pd.Timestamp], pd.DataFrame] | None = None,
     max_independent: int = DEFAULT_INDEPENDENT_SYMBOLS,
     max_fallback: int = MAX_FALLBACK_SYMBOLS,
     required_asof: pd.Timestamp | None = None,
@@ -271,12 +272,24 @@ def download_bars(
     retry = single_loader if single_loader is not None else (
         yahoo_single_bars if yahoo_loader is None else None
     )
+    dated = dated_loader
+    if dated is None and yahoo_loader is None and single_loader is None and required_asof is not None and period=="3y":
+        from .yahoo_dated import fetch as dated
     retry_recovered = []
     retry_rejected = {}
-    if retry is not None:
+    dated_attempted = []
+    dated_recovered = []
+    single_attempted = 0
+    if retry is not None or dated is not None:
         for ticker in selected:
+            use_dated = dated is not None and ticker in exact_gap_targets
+            if not use_dated and retry is None:
+                continue
+            if use_dated:
+                dated_attempted.append(ticker)
+            single_attempted += 1
             try:
-                candidate = normalize(retry(ticker, period))
+                candidate = normalize(dated(ticker, required_asof) if use_dated else retry(ticker, period))
                 candidate = _through_session(candidate, required_asof)
                 quality = ("NO_VALID_BENCHMARK" if benchmark is None and ticker != "SPY"
                            else _replacement_quality(candidate, bars.get(ticker), None if ticker == "SPY" else benchmark, asof))
@@ -284,7 +297,10 @@ def download_bars(
                     retry_rejected[ticker] = quality
                     continue
                 bars[ticker] = candidate
-                providers[ticker] = "YAHOO_SINGLE_RECHECK_ADJUSTED"
+                providers[ticker] = ("YAHOO_DATED_RECHECK_ADJUSTED" if use_dated
+                                     else "YAHOO_SINGLE_RECHECK_ADJUSTED")
+                if use_dated:
+                    dated_recovered.append(ticker)
                 retry_recovered.append(ticker)
                 if ticker == "SPY":
                     benchmark, asof = candidate, candidate.index[-1]
@@ -388,7 +404,9 @@ def download_bars(
         "missing": len(names) - len(bars),
         "fallback_attempted": len(attempted),
         "fallback_recovered": sum(t in bars for t in attempted if t in missing) + len(recovered_impaired),
-        "single_recheck_attempted": len(selected) if retry is not None else 0,
+        "single_recheck_attempted": single_attempted,
+        "dated_recheck_attempted": dated_attempted,
+        "dated_recheck_recovered": dated_recovered,
         "single_recheck_recovered": len(retry_recovered),
         "single_recheck_rejected": retry_rejected,
         "independent_provider": "TWELVE_DATA" if independent is not None else "DISABLED_NO_API_KEY",
