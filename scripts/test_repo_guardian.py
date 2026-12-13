@@ -511,5 +511,43 @@ class RecoveryTreeCapacityTests(unittest.TestCase):
         self.assertEqual(out['recovery_tree_capacity'],again['recovery_tree_capacity'])
 
 
+
+class ReleaseInventoryCompletenessTests(unittest.TestCase):
+    def test_partial_release_inventory_never_enters_forecast(self):
+        now = datetime.now(timezone.utc)
+        def request(path, *args):
+            if path == 'repos/a/b':
+                return {'default_branch':'main','size':1,'private':False}
+            if '/commits/' in path:
+                return {'sha':'head','commit':{'committer':{'date':now.isoformat()}}}
+            if '/cache/usage' in path:
+                return {'active_caches_size_in_bytes':0}
+            raise AssertionError(path)
+        def pages(path, key=None):
+            if path == 'repos/a/b/releases':
+                return [{'id':1,'tag_name':'one'},{'id':2,'tag_name':'two'}]
+            if path.endswith('/1/assets'):
+                return [{'size':123,'name':'data.bin'}]
+            if path.endswith('/2/assets'):
+                raise RuntimeError('interrupted inventory')
+            return []
+        with patch.object(guardian,'api',side_effect=request), patch.object(guardian,'paged',side_effect=pages), patch.object(guardian,'read_status',return_value=None):
+            report=guardian.audit('a/b',False)
+        self.assertEqual(report['release_inventory_status'],'INCOMPLETE')
+        self.assertNotIn('release_asset_bytes',report['metrics'])
+        self.assertNotIn('release_asset_bytes',report['capacity_history']['forecasts'])
+        self.assertTrue(all('release_asset_bytes' not in x['metrics'] for x in report['capacity_history']['samples']))
+
+    def test_legacy_release_series_rebuilt_without_losing_other_metrics(self):
+        now=datetime(2026,12,13,tzinfo=timezone.utc)
+        old={'observed_at':(now-timedelta(days=1)).isoformat(),'metrics':{'release_asset_bytes':1,'cache_bytes':5}}
+        h=guardian.capacity_forecast({'release_asset_bytes':100,'cache_bytes':6},{'cache_bytes':400},old,now)
+        self.assertEqual(h['forecasts']['release_asset_bytes']['samples'],1)
+        self.assertEqual(h['forecasts']['cache_bytes']['samples'],2)
+        old={'observed_at':now.isoformat(),'metrics':{'release_asset_bytes':100,'cache_bytes':6},'capacity_history':h}
+        h=guardian.capacity_forecast({'release_asset_bytes':110,'cache_bytes':7},{'cache_bytes':400},old,now+timedelta(days=1))
+        self.assertEqual(h['forecasts']['release_asset_bytes']['samples'],2)
+
+
 if __name__ == '__main__':
     unittest.main()
