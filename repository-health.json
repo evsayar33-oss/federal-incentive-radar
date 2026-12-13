@@ -1,8 +1,8 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-13T14:31:17.546523+00:00",
+  "observed_at": "2026-12-13T17:58:08.190327+00:00",
   "metrics": {
-    "repository_bytes": 112380928,
+    "repository_bytes": 112424960,
     "cache_bytes": 183271330,
     "artifact_bytes": 646770,
     "artifact_count": 52,
@@ -64,20 +64,20 @@
   },
   "archive_plan": {
     "lookahead_days": 7.0,
-    "baseline_count": 2,
+    "baseline_count": 0,
     "early_selected": 0,
-    "selected_count": 2,
+    "selected_count": 0,
     "assumed_service_per_run": 20,
     "observed_cadence_days": 1.0,
     "service_basis": "BASELINE_ASSUMPTION",
     "projected_shortfall_before_action": 0,
     "required_today": 0,
     "applied": true,
-    "completed": 2,
+    "completed": 0,
     "early_archived": 0,
     "pending_selected": 0
   },
-  "archive_candidates": 2,
+  "archive_candidates": 0,
   "archive_pending": 0,
   "workflow_states": {
     ".github/workflows/alpha_discovery.yml": "active",
@@ -100,6 +100,7 @@
     ".github/workflows/weekly.yml": "active",
     "dynamic/agents/copilot-pull-request-reviewer": "active"
   },
+  "release_inventory_status": "MEASURED",
   "archive_restore": {
     "status": "VERIFIED",
     "artifact_id": 14070918926,
@@ -370,6 +371,16 @@
           "compressed_bytes": 0
         },
         "sha256": "d3b6d17548054c64c2d19ddadc00ad1b232b1eb27a69afceaa5159846d83e297"
+      },
+      "1f3beb6cfd35b6e64227446dac7316037ed4002e": {
+        "rows": [],
+        "recovery": {
+          "bytes": 0,
+          "files": 0,
+          "max_file_bytes": 0,
+          "compressed_bytes": 0
+        },
+        "sha256": "d069af28f082b329f17937315736ba55db10a1b0063c95ecdad88b5250b29035"
       },
       "fc7758b268c52edce0a394be76c901176556ec24": {
         "rows": [],
@@ -711,7 +722,7 @@
         },
         "sha256": "4c6441937535c3bc1945546636d871fc7ae528ab474b24798dcbe507158ac928"
       },
-      "e0f05708a8c1856c5f08230b3cb650a2d2f334ea": {
+      "5268dbf60fd34d16bb70fd86c08c875d752c0ab9": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -719,7 +730,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "7e63a61cce2e7d66be259878ec3a8eff2a6900e4059829c7496615611105f147"
+        "sha256": "600edb1c0b244792cb9ad5512baf92faa8579c927630f6e8164a9d881a4b2f68"
       },
       "4e6b5f165e8d0ce32b5138c8b72c645435b4a5fe": {
         "rows": [],
@@ -771,7 +782,7 @@
         },
         "sha256": "310be1c12b320f5642fcfb4f5b537cd38754208dd394a71cb47ccc2ca30a487e"
       },
-      "4948d4d492e3390f70e887c0e2753360850f59c7": {
+      "a004b4d3a68acbdf3025c34089c79c659b585cd1": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -779,7 +790,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "ebf6efbfcda6fa40be9fc267826dfa6464854e864460bd294a77c3f1b6ea0e62"
+        "sha256": "319b504e5e6751a919262a43dac457ee43d493d496d3c64055a09b4b0ec9db7a"
       },
       "7ed0955e463ca15c5ce66b93455b10b93c285c76": {
         "rows": [],
@@ -924,10 +935,10 @@
     }
   },
   "branch_tree_scan": {
-    "fetched": 80,
-    "reused": 0,
+    "fetched": 3,
+    "reused": 78,
     "incomplete": 0,
-    "cached_heads": 80
+    "cached_heads": 81
   },
   "recovery_tree_capacity": {
     "status": "MEASURED",
@@ -941,14 +952,14 @@
   "large_file_warning_bytes": 52428800,
   "capacity_history": {
     "schema": 1,
+    "release_inventory_version": 1,
     "samples": [
       {
         "observed_at": "2026-12-11T23:44:44.182912+00:00",
         "metrics": {
           "repository_bytes": 120842240,
           "cache_bytes": 183271330,
-          "artifact_bytes": 228352,
-          "release_asset_bytes": 408159624
+          "artifact_bytes": 228352
         }
       },
       {
@@ -956,14 +967,13 @@
         "metrics": {
           "repository_bytes": 108647424,
           "cache_bytes": 183271330,
-          "artifact_bytes": 377519,
-          "release_asset_bytes": 408161496
+          "artifact_bytes": 377519
         }
       },
       {
-        "observed_at": "2026-12-13T14:31:17.546523+00:00",
+        "observed_at": "2026-12-13T17:58:08.190327+00:00",
         "metrics": {
-          "repository_bytes": 112380928,
+          "repository_bytes": 112424960,
           "cache_bytes": 183271330,
           "artifact_bytes": 646770,
           "release_asset_bytes": 408166246,
@@ -1002,8 +1012,8 @@
         "basis": "INSUFFICIENT_HISTORY"
       },
       "release_asset_bytes": {
-        "samples": 3,
-        "intervals": 2,
+        "samples": 1,
+        "intervals": 0,
         "current_bytes": 408166246,
         "warning_budget_bytes": null,
         "basis": "INSUFFICIENT_HISTORY"
@@ -1011,7 +1021,7 @@
       "repository_bytes": {
         "samples": 3,
         "intervals": 2,
-        "current_bytes": 112380928,
+        "current_bytes": 112424960,
         "warning_budget_bytes": 734003200,
         "basis": "INSUFFICIENT_HISTORY"
       }
