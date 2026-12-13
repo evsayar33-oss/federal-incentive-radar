@@ -22,6 +22,7 @@ except ImportError:  # yerel test ortamı
     FORMAT = "csv"
 
 EXT = {"parquet": ".parquet", "csv": ".csv.gz"}
+COMPRESSED_TABLES = frozenset({"prices","events","event_returns","trade_returns","quality_issues","evidence_history"})
 
 
 def _path(name: str, fmt: str | None = None) -> Path:
@@ -53,7 +54,7 @@ def write(name: str, df: pd.DataFrame) -> None:
         for c in df.columns:
             if df[c].dtype == object:
                 df[c] = df[c].map(lambda v: v if v is None or isinstance(v, str) else str(v))
-        if name == "prices":
+        if name in COMPRESSED_TABLES:
             # Keep the existing Parquet schema and path. Only the lossless
             # transport encoding changes; a failed write preserves the last file.
             codec = pyarrow.Codec.is_available("zstd")
@@ -62,7 +63,9 @@ def write(name: str, df: pd.DataFrame) -> None:
             try:
                 options = {"compression": "zstd", "compression_level": 3} if codec else {"compression": "snappy"}
                 df.to_parquet(temporary, engine="pyarrow", index=False, **options)
+                stored=temporary.stat().st_size
                 temporary.replace(p)
+                print(f"PARQUET_STORAGE {name} rows={len(df)} stored_bytes={stored} codec={options['compression']}")
             finally:
                 temporary.unlink(missing_ok=True)
         else:
@@ -71,13 +74,13 @@ def write(name: str, df: pd.DataFrame) -> None:
         df.to_csv(p, index=False, compression="gzip")
 
 
-def unchanged_price_snapshot(old,merged):
+def unchanged_parquet_snapshot(name,old,merged):
     """Skip only a byte-value-equivalent no-op on the current price codec.
 
     No price corrections or rows are omitted. Unsupported dtypes, legacy
     encodings and uncertain comparisons use the existing atomic writer.
     """
-    if FORMAT!="parquet" or not _path("prices").is_file() or old.empty:
+    if FORMAT!="parquet" or name not in COMPRESSED_TABLES or not _path(name).is_file() or old.empty:
         return False
     try:
         candidate=merged.reset_index(drop=True)
@@ -101,12 +104,16 @@ def unchanged_price_snapshot(old,merged):
             else:
                 return False
         from pyarrow import parquet
-        meta=parquet.ParquetFile(_path("prices")).metadata
+        meta=parquet.ParquetFile(_path(name)).metadata
         codec="ZSTD" if pyarrow.Codec.is_available("zstd") else "SNAPPY"
         return meta.num_row_groups>0 and all(meta.row_group(i).column(j).compression==codec
                     for i in range(meta.num_row_groups) for j in range(meta.num_columns))
     except (OSError,ValueError,TypeError,ImportError,AttributeError):
         return False
+
+
+def unchanged_price_snapshot(old,merged):
+    return unchanged_parquet_snapshot("prices",old,merged)
 
 
 def upsert(name: str, new: pd.DataFrame, key: list[str] | str, keep: str = "last") -> pd.DataFrame:
@@ -118,7 +125,7 @@ def upsert(name: str, new: pd.DataFrame, key: list[str] | str, keep: str = "last
     for k in key:
         merged[k] = merged[k].astype(str)
     merged = merged.drop_duplicates(subset=key, keep=keep)
-    if name!="prices" or not unchanged_price_snapshot(old,merged):
+    if not unchanged_parquet_snapshot(name,old,merged):
         write(name, merged)
     return merged
 
