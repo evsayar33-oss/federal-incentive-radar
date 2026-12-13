@@ -603,6 +603,15 @@ def cmd_weekly(args) -> None:
         uni = etf_holdings.fetch_universe()
         try:
             sec = sec_edgar.company_tickers()
+            from .universe_observations import record, health
+            try:
+                archive=store.load_json("sec_directory_observations")
+                result=record(archive,store.utcnow().date().isoformat(),
+                              [str(s)+":"+str(cik) for s,cik in zip(sec["ticker"],sec["cik"])],retain=True)
+                store.save_json("sec_directory_observations",archive)
+                status["sec_directory_observation"]={**health(archive),"status":result}
+            except (OSError,ValueError,TypeError) as exc:
+                status["sec_directory_observation"]={"status":"OBSERVATION_UNAVAILABLE","error":type(exc).__name__}
             uni = pd.concat([uni, sec[~sec["ticker"].isin(set(uni["ticker"]))][["ticker", "name"]]], ignore_index=True)
         except Exception as exc:
             status["sec_tickers"] = str(exc)[:200]
