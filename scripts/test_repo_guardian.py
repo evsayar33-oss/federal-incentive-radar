@@ -177,7 +177,7 @@ class GuardianTests(unittest.TestCase):
         def pages(path, key=None):
             if key=='artifacts':return artifacts
             return []
-        old={'archives':[{'id':1,'tag':'old'}],'metrics':{},'observed_at':now.isoformat()}
+        old={'archives':[{'id':1,'tag':'old','checked_at':now.isoformat()}],'metrics':{},'observed_at':now.isoformat()}
         with patch.object(guardian,'api',side_effect=request), patch.object(guardian,'paged',side_effect=pages), \
              patch.object(guardian,'read_status',return_value=old), patch.object(guardian,'save_status'), \
              patch.object(guardian,'preserve_artifact',return_value={'release_tag':'new'}) as preserve:
@@ -222,7 +222,7 @@ class GuardianTests(unittest.TestCase):
             report = guardian.audit("a/b", True)
         self.assertEqual(preserve.call_count, 2)
         self.assertEqual(report["archive_pending"], 1)
-        self.assertEqual(report["archives"], [{"id": 2, "tag": "new"}])
+        self.assertEqual([{k:v for k,v in x.items() if k!="checked_at"} for x in report["archives"]], [{"id": 2, "tag": "new"}])
         self.assertTrue(any("artifact 1:" in e for e in report["errors"]))
 
     def test_capacity_restore_sample_real_bytes_and_rotation(self):
@@ -609,6 +609,38 @@ class ArchiveSelfHealingTests(unittest.TestCase):
         with patch.object(guardian,'api',return_value={'id':1}),patch.object(guardian,'paged',return_value=assets),patch.object(guardian,'release_download',side_effect=read),patch.object(guardian,'archive_disk_ready',return_value=True):
             with self.assertRaisesRegex(ValueError,'readback mismatch'):
                 guardian.preserve_artifact('a/b',{'id':1,'size_in_bytes':len(raw)},'head')
+
+class ArchiveReconciliationTests(unittest.TestCase):
+    def test_final_expiry_revalidates_legacy_or_old_receipt(self):
+        now=datetime.now(timezone.utc)
+        artifact={"expires_at":(now+timedelta(days=1)).isoformat()}
+        self.assertTrue(guardian.archive_recheck_due({},artifact,now))
+        self.assertFalse(guardian.archive_recheck_due({"checked_at":now.isoformat()},artifact,now))
+        self.assertTrue(guardian.archive_recheck_due({"checked_at":(now-timedelta(days=2)).isoformat()},artifact,now))
+        self.assertTrue(guardian.archive_recheck_due({"checked_at":(now+timedelta(days=1)).isoformat()},artifact,now))
+        self.assertFalse(guardian.archive_recheck_due({},{"expires_at":(now+timedelta(days=4)).isoformat()},now))
+
+    def test_missing_zip_reconstructed_only_under_existing_receipt(self):
+        import hashlib
+        raw=b"original evidence"; digest=hashlib.sha256(raw).hexdigest()
+        artifact={"id":1,"size_in_bytes":len(raw)}
+        receipt={"repository":"a/b","artifact":{"id":1},"release_tag":"evidence-archive-0",
+                 "round_trip_verified":True,"bytes":len(raw),"sha256":digest}
+        assets=[{"name":"artifact-1.json","state":"uploaded","size":100}]
+        remote={}
+        def download(repo,tag,name,root):
+            (Path(root)/name).write_bytes(json.dumps(receipt).encode() if name.endswith(".json") else remote[name])
+        def upload(*args):
+            p=Path(args[3]);remote[p.name]=p.read_bytes()
+        def original(repo,artifact,path):path.write_bytes(raw)
+        with patch.object(guardian,"api",return_value={"id":1}),patch.object(guardian,"paged",return_value=assets),patch.object(guardian,"release_download",side_effect=download),patch.object(guardian,"artifact_download",side_effect=original),patch.object(guardian,"archive_disk_ready",return_value=True),patch.object(guardian,"gh",side_effect=upload) as gh:
+            self.assertEqual(guardian.preserve_artifact("a/b",artifact,"head"),receipt)
+            self.assertEqual(remote,{"artifact-1.zip":raw})
+            self.assertEqual(gh.call_count,1)
+            receipt["sha256"]="a"*64
+            with self.assertRaisesRegex(ValueError,"Original differs"):
+                guardian.preserve_artifact("a/b",artifact,"head")
+            self.assertEqual(gh.call_count,1)
 
 if __name__ == '__main__':
     unittest.main()
