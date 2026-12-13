@@ -628,7 +628,7 @@ def archive_pairs(tag, assets):
     pairs = []
     for name, asset in names.items():
         match = re.fullmatch(r"artifact-([0-9]+)\.zip", name)
-        if not match or not 0 < asset["size"] <= 64 * MIB:
+        if not match or not 0 < asset["size"] <= 512 * MIB:
             continue
         artifact_id = int(match[1])
         receipt = names.get(f"artifact-{artifact_id}.json")
@@ -663,22 +663,30 @@ def verify_archive_sample(repo, candidate, now):
 
 
 def restore_sample(repo, candidates, previous, now, start, errors):
-    """Rotate one small archive per week. Retry failed samples on the next pass."""
+    """Rotate verified archive samples, accelerating as the collection grows."""
     if not candidates:
         return {"status": "NO_ELIGIBLE", "eligible_count": 0}
     candidates = sorted(candidates, key=lambda a: a["artifact_id"])
     old = (previous or {}).get("archive_restore", {})
     prior_id = old.get("artifact_id", -1)
+    cadence = 1 if len(candidates) > 52 else 7
+    coverage = {"eligible_count": len(candidates), "sample_interval_days": cadence,
+                "nominal_sweep_days": len(candidates)*cadence}
     if old.get("status") == "VERIFIED" and any(a["artifact_id"] == prior_id for a in candidates):
-        if now - utc(old["verified_at"]) < timedelta(days=7):
-            return {**old, "eligible_count": len(candidates)}
-    candidate = next((a for a in candidates if a["artifact_id"] == prior_id), None) if old.get("status") == "FAILED" else None
+        if now - utc(old["verified_at"]) < timedelta(days=cadence):
+            return {**old, **coverage}
+    candidate = next((a for a in candidates if a["artifact_id"] == prior_id), None) if old.get("status") in ("FAILED", "DEFERRED_DISK_BUDGET") else None
     if candidate is None:
         candidate = next((a for a in candidates if a["artifact_id"] > prior_id), candidates[0])
     if time.monotonic() - start > 540:
         return {**old, "status": "DEFERRED_TIME_BUDGET", "eligible_count": len(candidates)}
+    disk = shutil.disk_usage(tempfile.gettempdir())
+    needed = candidate["zip"]["size"] + candidate["receipt"]["size"]
+    if needed > max(0, disk.free-max(GIB, disk.total//10)):
+        return {**coverage, "status": "DEFERRED_DISK_BUDGET",
+                "artifact_id": candidate["artifact_id"], "tag": candidate["tag"]}
     try:
-        return {**verify_archive_sample(repo, candidate, now), "eligible_count": len(candidates)}
+        return {**verify_archive_sample(repo, candidate, now), **coverage}
     except Exception as exc:
         errors.append(f"archive restore {candidate['artifact_id']}: {type(exc).__name__}; verification failed")
         return {"status": "FAILED", "artifact_id": candidate["artifact_id"],
