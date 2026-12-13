@@ -1,8 +1,8 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-13T20:36:21.383538+00:00",
+  "observed_at": "2026-12-13T21:56:46.725838+00:00",
   "metrics": {
-    "repository_bytes": 112617472,
+    "repository_bytes": 112500736,
     "cache_bytes": 183271330,
     "artifact_bytes": 638022,
     "artifact_count": 48,
@@ -11,7 +11,9 @@
     "recovery_store_largest_tree_bytes": 0,
     "recovery_store_max_file_bytes": 0
   },
-  "alerts": [],
+  "alerts": [
+    "Native research receipt: UNVERIFIED"
+  ],
   "errors": [],
   "repaired": [],
   "archives": [
@@ -434,6 +436,16 @@
         },
         "sha256": "557ef043b9478d4abbb21174b4c1b67ba97d1f303807fc6ea76752f5130d1dbb"
       },
+      "acd848c5b637d0f3c954681bb95d36c3f04608a1": {
+        "rows": [],
+        "recovery": {
+          "bytes": 0,
+          "files": 0,
+          "max_file_bytes": 0,
+          "compressed_bytes": 0
+        },
+        "sha256": "0d9f0dc0eca7222e3137e8ac0adda52f7762ddc933e6294f9ce023bd3be69285"
+      },
       "4282fc4ae9271dd6fc865ec0160c1f7251aec839": {
         "rows": [],
         "recovery": {
@@ -844,7 +856,7 @@
         },
         "sha256": "310be1c12b320f5642fcfb4f5b537cd38754208dd394a71cb47ccc2ca30a487e"
       },
-      "8f764677003242a804507de45e40a484c8380674": {
+      "7cb7ae2d909b8b4b2fbab4602f3c821d97897b3e": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -852,7 +864,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "f2f5181e0c8ef2bc37a912358e3a55bc4eea2045639998894d2c45efef18accb"
+        "sha256": "8be9e131c8f31f671a06ed418f588885022b819585cad37e7e318dda4247fada"
       },
       "7ed0955e463ca15c5ce66b93455b10b93c285c76": {
         "rows": [],
@@ -997,10 +1009,10 @@
     }
   },
   "branch_tree_scan": {
-    "fetched": 3,
-    "reused": 85,
+    "fetched": 2,
+    "reused": 87,
     "incomplete": 0,
-    "cached_heads": 88
+    "cached_heads": 89
   },
   "recovery_tree_capacity": {
     "status": "MEASURED",
@@ -1016,7 +1028,7 @@
     "schema": 1,
     "status": "UNVERIFIED",
     "reason": "ValueError",
-    "unverified_streak": 1,
+    "unverified_streak": 2,
     "last_verified": null,
     "research_effectiveness_verified": false,
     "trade_authorized": false
@@ -1042,9 +1054,9 @@
         }
       },
       {
-        "observed_at": "2026-12-13T20:36:21.383538+00:00",
+        "observed_at": "2026-12-13T21:56:46.725838+00:00",
         "metrics": {
-          "repository_bytes": 112617472,
+          "repository_bytes": 112500736,
           "cache_bytes": 183271330,
           "artifact_bytes": 638022,
           "release_asset_bytes": 408166246,
@@ -1092,7 +1104,7 @@
       "repository_bytes": {
         "samples": 3,
         "intervals": 2,
-        "current_bytes": 112617472,
+        "current_bytes": 112500736,
         "warning_budget_bytes": 734003200,
         "basis": "INSUFFICIENT_HISTORY"
       }
@@ -1113,5 +1125,5 @@
     "items": {}
   },
   "default_branch_commit_age_days": 0,
-  "status": "ok"
+  "status": "attention"
 }
