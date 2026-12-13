@@ -689,13 +689,41 @@ class NativeEvidenceHealthTests(unittest.TestCase):
     def test_verified_blob_identity_and_read_only(self):
         raw=b'{"asof_utc":"2026-12-13T12:00:00+00:00","total_evidence_events":2}'
         import hashlib,base64
-        sha=hashlib.sha1(f"blob {len(raw)}\\0".encode()+raw).hexdigest()
+        sha="a4227a540db97c768afc99d9daacff44d64af8b3"
         meta={"size":len(raw),"sha":sha,"encoding":"base64","content":base64.b64encode(raw).decode()}
         with patch.object(guardian,"api",return_value=meta) as read:
             self.assertEqual(guardian.native_read_blob("a/b","state","latest.json"),(raw,sha))
             self.assertEqual(read.call_count,1)
         with patch.object(guardian,"api",return_value={**meta,"sha":"0"*40}):
             with self.assertRaises(ValueError):guardian.native_read_blob("a/b","state","latest.json")
+
+    def test_native_panel_plain_and_gzip_actual_asset_names(self):
+        import gzip,hashlib
+        raw=b'{"schema":1,"entries":[]}'
+        for suffix,payload in ((".json",raw),(".json.gz",gzip.compress(raw))):
+            digest=hashlib.sha256(payload).hexdigest()
+            name="paper-panel-202612132059-0001-"+digest+suffix
+            asset={"state":"uploaded","name":name,"size":len(payload)}
+            def download(repo,tag,filename,dest):
+                self.assertEqual(filename,name)
+                (Path(dest)/filename).write_bytes(payload)
+            with patch.object(guardian,"api",return_value={"id":1}),patch.object(guardian,"paged",return_value=[asset]),patch.object(guardian,"release_download",side_effect=download):
+                data,pin=guardian.native_read_panel("owner/eaverse")
+                self.assertEqual(data,{"schema":1,"entries":[]})
+                self.assertEqual(pin,digest)
+            with patch.object(guardian,"api",return_value={"id":1}),patch.object(guardian,"paged",return_value=[{**asset,"name":name.replace(".json","Xjson")}]),patch.object(guardian,"release_download") as download:
+                with self.assertRaises(ValueError):guardian.native_read_panel("owner/eaverse")
+                download.assert_not_called()
+
+    def test_git_known_vector_rejects_literal_backslash_digest(self):
+        import hashlib,base64
+        raw=b"test\n"
+        meta={"size":5,"sha":"9daeafb9864cf43055ae93beb0afd6c7d144bfa4","encoding":"base64","content":base64.b64encode(raw).decode()}
+        with patch.object(guardian,"api",return_value=meta):
+            self.assertEqual(guardian.native_read_blob("a/b","main","proof"),(raw,meta["sha"]))
+        wrong=hashlib.sha1(b"blob 5"+bytes([92,48])+raw).hexdigest()
+        with patch.object(guardian,"api",return_value={**meta,"sha":wrong}):
+            with self.assertRaises(ValueError):guardian.native_read_blob("a/b","main","proof")
 
     def test_fresh_not_proof_of_research_effectiveness(self):
         now=datetime(2026,12,13,12,tzinfo=timezone.utc)
