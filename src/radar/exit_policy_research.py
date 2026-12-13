@@ -8,6 +8,28 @@ POLICIES = ("fixed", "no_progress_2", "no_progress_3", "no_progress_5",
             "bracket_2_1", "bracket_4_2", "trail_1", "trail_2",
             "recover_1", "recover_2", "decay_target", "momentum_loss",
             "bracket_or_no_progress", "trail_or_decay")
+# New identities are separate; historical fixed policies retain exact semantics.
+# Thresholds adapt only to marks strictly earlier than the current trigger.
+ADAPTIVE = {
+    "adaptive_bracket_2_1_v1": ("bracket", 2., 1., "bracket_2_1"),
+    "adaptive_bracket_4_2_v1": ("bracket", 4., 2., "bracket_4_2"),
+    "adaptive_trail_1_v1": ("trail", 1., 1., "trail_1"),
+    "adaptive_trail_2_v1": ("trail", 2., 2., "trail_2"),
+    "adaptive_target_2_v1": ("target", 2., 1., "target_2"),
+    "adaptive_stop_2_v1": ("stop", 2., 2., "stop_2"),
+}
+POLICIES += tuple(ADAPTIVE)
+
+def adaptive_scales(triggers):
+    """EWMA absolute increments, one-bar lag, bounded in fractional units.
+    The 1% starting scale is a preregistered scenario, not a calibrated forecast.
+    """
+    scale=.01;prev=0.
+    for value in triggers:
+        yield min(.05,max(.0025,scale))
+        scale=.8*scale+.2*abs(value-prev)
+        prev=value
+
 
 def compare(triggers, fills, cost):
     """Signed fractional return paths; trigger i can only use fill i+1.
@@ -21,6 +43,7 @@ def compare(triggers, fills, cost):
         return {}
     base=fills[-1]-cost
     result={}
+    scales=list(adaptive_scales(triggers))
     for policy in POLICIES:
         peak=0.; trough=0.; at=n; previous=None; falling=0
         for i,v in enumerate(triggers):
@@ -29,7 +52,14 @@ def compare(triggers, fills, cost):
             previous=v
             age=i+1
             hit=False
-            if policy.startswith("no_progress_"):
+            if policy in ADAPTIVE:
+                kind,up,down,_=ADAPTIVE[policy]
+                unit=scales[i]
+                if kind=="bracket":hit=v>=up*unit or v<=-down*unit
+                elif kind=="trail":hit=peak>=up*unit and peak-v>=down*unit
+                elif kind=="target":hit=v>=up*unit
+                elif kind=="stop":hit=v<=-down*unit
+            elif policy.startswith("no_progress_"):
                 hit=age==int(policy.rsplit("_",1)[1]) and v<=0
             elif policy.startswith("target_"):
                 hit=v>=int(policy.rsplit("_",1)[1])*.01
@@ -67,4 +97,7 @@ def add(book, cohort, result):
 def report(book):
     return {k:{p:{"n":v[0],"mean_net":v[1]/v[0],"mean_net_2x":v[2]/v[0],
                   "mean_delta_vs_fixed":v[3]/v[0],"mean_hold":v[4]/v[0],
-                  "win_fraction":v[5]/v[0]} for p,v in g.items()} for k,g in book.items()}
+                  "win_fraction":v[5]/v[0],
+                  **({"parent_policy":ADAPTIVE[p][3],"matched_subset_only":True,
+                      "selection":"preregistered_causal_volatility_variant",
+                      "independent_validation":False} if p in ADAPTIVE else {})} for p,v in g.items()} for k,g in book.items()}
