@@ -572,5 +572,43 @@ class ArchiveCoverageBudgetTests(unittest.TestCase):
             self.assertEqual(r['nominal_sweep_days'],60)
             self.assertEqual(verify.call_args.args[1]['artifact_id'],2)
 
+
+class ArchiveSelfHealingTests(unittest.TestCase):
+    def test_transient_read_retry_clears_partial_and_never_retries_auth(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);target=root/'proof.zip'
+            def download(*args):
+                self.assertFalse(target.exists())
+                target.write_bytes(b'partial')
+                if command.call_count==1:
+                    raise subprocess.CalledProcessError(1,'gh',stderr='HTTP 503')
+                target.write_bytes(b'exact')
+                return ''
+            with patch.object(guardian,'gh',side_effect=download) as command,patch.object(guardian.time,'sleep'):
+                guardian.release_download('owner/repo','tag','proof.zip',root)
+                self.assertEqual(command.call_count,2)
+                self.assertEqual(target.read_bytes(),b'exact')
+            target.unlink()
+            with patch.object(guardian,'gh',side_effect=subprocess.CalledProcessError(1,'gh',stderr='HTTP 403')) as command:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    guardian.release_download('owner/repo','tag','proof.zip',root)
+                self.assertEqual(command.call_count,1)
+    def test_disk_preflight_preserves_headroom(self):
+        from types import SimpleNamespace
+        with patch.object(guardian.shutil,'disk_usage',return_value=SimpleNamespace(total=10*guardian.GIB,free=2*guardian.GIB)):
+            self.assertTrue(guardian.archive_disk_ready('.',100*guardian.MIB))
+            self.assertFalse(guardian.archive_disk_ready('.',512*guardian.MIB))
+            self.assertTrue(guardian.archive_disk_ready('.',512*guardian.MIB,copies=1))
+    def test_existing_receipt_without_remote_digest_requires_exact_readback(self):
+        import hashlib
+        raw=b'evidence';sha=hashlib.sha256(raw).hexdigest();tag='evidence-archive-0'
+        receipt={'repository':'a/b','artifact':{'id':1},'release_tag':tag,'round_trip_verified':True,'bytes':len(raw),'sha256':sha}
+        assets=[{'name':'artifact-1.zip','state':'uploaded','size':len(raw)},{'name':'artifact-1.json','state':'uploaded','size':100}]
+        def read(repo,tag,name,root):
+            (Path(root)/name).write_bytes(json.dumps(receipt).encode() if name.endswith('.json') else b'corrupt!')
+        with patch.object(guardian,'api',return_value={'id':1}),patch.object(guardian,'paged',return_value=assets),patch.object(guardian,'release_download',side_effect=read),patch.object(guardian,'archive_disk_ready',return_value=True):
+            with self.assertRaisesRegex(ValueError,'readback mismatch'):
+                guardian.preserve_artifact('a/b',{'id':1,'size_in_bytes':len(raw)},'head')
+
 if __name__ == '__main__':
     unittest.main()

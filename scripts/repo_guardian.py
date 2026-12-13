@@ -342,6 +342,54 @@ def research_outcome_summary(path):
     return result
 
 
+def transient_transport(exc):
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return True
+    if not isinstance(exc, subprocess.CalledProcessError):
+        return False
+    err = exc.stderr or ""
+    if isinstance(err, bytes):
+        err = err.decode("utf-8", errors="replace")
+    return bool(re.search(r"HTTP (429|5[0-9]{2})\b", err, re.I)
+                or re.search(r"connection reset|temporary failure in name resolution|TLS handshake timeout|i/o timeout|connection timed out", err, re.I))
+
+
+def retry_read(operation, cleanup):
+    """Retry a transient READ once, never an ambiguous upload or deletion."""
+    try:
+        return operation()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        if not transient_transport(exc):
+            raise
+        cleanup()
+        time.sleep(2)
+        return operation()
+
+
+def release_download(repo, tag, name, directory):
+    path = Path(directory) / name
+    if path.exists():
+        raise FileExistsError(path)
+    return retry_read(lambda: gh("release", "download", tag, "--repo", repo,
+                                 "--pattern", name, "--dir", str(directory)),
+                      lambda: path.unlink(missing_ok=True))
+
+
+def artifact_download(repo, artifact, path):
+    def read():
+        with path.open("wb") as out:
+            subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact['id']}/zip"],
+                           stdout=out, stderr=subprocess.PIPE, check=True, timeout=180)
+    return retry_read(read, lambda: path.unlink(missing_ok=True))
+
+
+def archive_disk_ready(directory, size, copies=2):
+    if type(size) is not int or size <= 0:
+        raise ValueError("invalid archive size")
+    disk = shutil.disk_usage(directory)
+    return copies * size + MIB <= max(0, disk.free - max(GIB, disk.total // 10))
+
+
 def preserve_artifact(repo, artifact, head):
     # Numeric ID buckets cap each release at 500 ZIPs + 500 receipts.
     tag = f"evidence-archive-{artifact['id'] // 500}"
@@ -362,28 +410,38 @@ def preserve_artifact(repo, artifact, head):
         root = Path(temp)
         if name in names and receipt_name in names:
             # Receipt is written only AFTER round-trip verification. Validate identity.
-            gh("release", "download", tag, "--repo", repo, "--pattern", receipt_name, "--dir", temp)
+            release_download(repo, tag, receipt_name, root)
             receipt = json.loads((root / receipt_name).read_text())
             asset = next(a for a in assets if a["name"] == name)
             if (receipt["artifact"]["id"] != artifact["id"]
                     or receipt["repository"] != repo
-                    or not receipt.get("round_trip_verified")
-                    or asset["size"] != receipt["bytes"]
+                    or receipt.get("release_tag") != tag
+                    or receipt.get("round_trip_verified") is not True
+                    or not re.fullmatch(r"[a-f0-9]{64}", receipt["sha256"])
+                    or asset.get("state") != "uploaded"
+                    or asset["size"] != receipt["bytes"] or receipt["bytes"] != artifact["size_in_bytes"]
+                    or (artifact.get("digest") and artifact["digest"] != "sha256:" + receipt["sha256"])
                     or (asset.get("digest") and asset["digest"] != "sha256:" + receipt["sha256"])):
                 raise ValueError("Existing archive receipt does not match asset")
+            if not asset.get("digest"):
+                if not archive_disk_ready(root, receipt["bytes"], copies=1):
+                    raise OSError("insufficient measured archive readback headroom")
+                release_download(repo, tag, name, root)
+                if (root / name).stat().st_size != receipt["bytes"] or sha256(root / name) != receipt["sha256"]:
+                    raise ValueError("Existing archive readback mismatch")
             return receipt
         original = root / name
-        # Stream binary data to disk, never buffer large archives in RAM.
-        with original.open("wb") as out:
-            subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact['id']}/zip"],
-                           stdout=out, stderr=subprocess.PIPE, check=True, timeout=180)
+        # Measure actual headroom before streaming two copies for verification.
+        if not archive_disk_ready(root, artifact["size_in_bytes"]):
+            raise OSError("insufficient measured archive disk headroom")
+        artifact_download(repo, artifact, original)
         if original.stat().st_size != artifact["size_in_bytes"]:
             raise ValueError("Artifact download size mismatch")
         if name not in names:
             gh("release", "upload", tag, str(original), "--repo", repo)
         recovered = root / "verify"
         recovered.mkdir()
-        gh("release", "download", tag, "--repo", repo, "--pattern", name, "--dir", str(recovered))
+        release_download(repo, tag, name, recovered)
         digest = verify_copy(original, recovered / name, artifact.get("digest"))
         receipt = {"repository": repo, "artifact": artifact, "sha256": digest,
                    "bytes": original.stat().st_size, "round_trip_verified": True,
