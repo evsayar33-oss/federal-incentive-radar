@@ -1,7 +1,7 @@
 name: Native exit discovery regression
 on:
   push:
-    branches: ['fix/native-exit-discovery-*']
+    branches: ['fix/native-exit-discovery-*', 'fix/causal-adaptive-exit-*']
   pull_request:
     paths: ['src/radar/native_event_grid.py', 'src/radar/exit_policy_research.py', 'tests/test_exit_policy_research.py', '.github/workflows/native_exit_discovery_ci.yml']
 permissions:
