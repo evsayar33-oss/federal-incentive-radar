@@ -70,3 +70,31 @@ def test_legacy_codec_rewritten_not_skipped(tmp_path,monkeypatch):
     assert not store.unchanged_price_snapshot(store.read("prices"),df)
     store.upsert("prices",df.iloc[[0]],["date","ticker"],keep="first")
     assert store.unchanged_price_snapshot(store.read("prices"),df)
+
+
+@pytest.mark.parametrize("name",["events","event_returns","trade_returns","quality_issues","evidence_history"])
+def test_large_tables_lossless_and_exact_noop(tmp_path,monkeypatch,name):
+    pa=pytest.importorskip("pyarrow")
+    pq=pytest.importorskip("pyarrow.parquet")
+    monkeypatch.setattr(store,"store_dir",lambda:tmp_path)
+    monkeypatch.setattr(store,"FORMAT","parquet")
+    df=fixture()
+    store.write(name,df)
+    target=tmp_path/(name+".parquet")
+    pd.testing.assert_frame_equal(pd.read_parquet(target),df)
+    meta=pq.ParquetFile(target).metadata
+    codec="ZSTD" if pa.Codec.is_available("zstd") else "SNAPPY"
+    assert all(meta.row_group(i).column(j).compression==codec for i in range(meta.num_row_groups) for j in range(meta.num_columns))
+    before=target.read_bytes()
+    calls=[]
+    original=store.write
+    def track(n,frame):
+        calls.append(n);return original(n,frame)
+    monkeypatch.setattr(store,"write",track)
+    store.upsert(name,df.iloc[[0]],["date","ticker"],keep="first")
+    assert calls==[]
+    assert target.read_bytes()==before
+    change=df.iloc[[0]].copy();change["close"]=102.
+    store.upsert(name,change,["date","ticker"])
+    assert calls==[name]
+    assert store.read(name).query("ticker=='SPY' and date=='2026-12-09'").iloc[0]["close"]==102.
