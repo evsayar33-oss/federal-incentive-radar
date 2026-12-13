@@ -81,22 +81,47 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def repair_inactivity(repo, workflows, apply):
+def repair_inactivity(repo, workflows, apply, *, errors=None, receipts=None):
+    """Repair only inactivity-disabled workflows; reconcile ambiguous writes.
+    Independent failures never prevent the next eligible workflow from repair.
+    No retry of a mutation, no enabling manually disabled workflows.
+    """
     repaired = []
     for workflow in workflows:
-        if workflow["state"] == "disabled_inactivity":
-            if apply:
-                # Re-read before enabling: a manual disable must never be overridden.
-                endpoint = f"repos/{repo}/actions/workflows/{workflow['id']}"
-                state = api(endpoint)["state"]
-                if state == "active":
-                    continue
-                if state != "disabled_inactivity":
-                    continue
+        if workflow["state"] != "disabled_inactivity":
+            continue
+        path = workflow["path"]
+        if not apply:
+            repaired.append(path)
+            continue
+        endpoint = f"repos/{repo}/actions/workflows/{workflow['id']}"
+        try:
+            state = api(endpoint)["state"]
+            workflow["state"] = state
+            if state != "disabled_inactivity":
+                continue
+            ambiguous = False
+            try:
                 api(endpoint + "/enable", "PUT")
-                if api(endpoint)["state"] != "active":
-                    raise RuntimeError("workflow inactivity repair not verified")
-            repaired.append(workflow["path"])
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                if not transient_transport(exc):
+                    raise
+                ambiguous = True
+            state = api(endpoint)["state"]
+            workflow["state"] = state
+            if state != "active":
+                raise RuntimeError("workflow inactivity repair not verified")
+            repaired.append(path)
+            if receipts is not None:
+                receipts.append({"path":path,"status":"VERIFIED_ACTIVE",
+                                 "ambiguous_write_reconciled":ambiguous})
+        except Exception as exc:
+            if errors is None:
+                raise
+            errors.append(f"workflow {path}: {type(exc).__name__}; repair unverified")
+            if receipts is not None:
+                receipts.append({"path":path,"status":"REPAIR_UNVERIFIED",
+                                 "reason":type(exc).__name__})
     return repaired
 
 
@@ -902,7 +927,9 @@ def audit(repo, apply=False, archive=True):
                 if apply and archive and report["archive_pending"]:
                     alerts.append(f"Archive backlog: {report['archive_pending']} near-expiry artifacts remain")
             else:
-                report["repaired"] = repair_inactivity(repo, value, apply)
+                report["workflow_repair_receipts"] = []
+                report["repaired"] = repair_inactivity(repo, value, apply, errors=errors,
+                                                       receipts=report["workflow_repair_receipts"])
                 report["workflow_states"] = {w["path"]: w["state"] for w in value}
         except Exception as exc:
             errors.append(f"{label}: {type(exc).__name__}; audit incomplete")
