@@ -1,11 +1,11 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-13T19:59:55.065408+00:00",
+  "observed_at": "2026-12-13T20:19:54.538323+00:00",
   "metrics": {
     "repository_bytes": 112617472,
     "cache_bytes": 183271330,
-    "artifact_bytes": 642842,
-    "artifact_count": 50,
+    "artifact_bytes": 638022,
+    "artifact_count": 48,
     "release_count": 19,
     "release_asset_bytes": 408166246,
     "recovery_store_largest_tree_bytes": 0,
@@ -15,14 +15,6 @@
   "errors": [],
   "repaired": [],
   "archives": [
-    {
-      "id": 14071663612,
-      "tag": "evidence-archive-28143327"
-    },
-    {
-      "id": 14072786398,
-      "tag": "evidence-archive-28145572"
-    },
     {
       "id": 14113463315,
       "tag": "evidence-archive-28226926"
@@ -103,7 +95,12 @@
     "sha256": "dfbea3c9a336e0572cac57f5cadc6b7a27f729d2da56d6c2783a85322e2855fb",
     "eligible_count": 8,
     "sample_interval_days": 7,
-    "nominal_sweep_days": 56
+    "nominal_sweep_days": 56,
+    "sweep_cursor": 14070918926,
+    "pending": {},
+    "pending_count": 0,
+    "unresolved_failed_count": 0,
+    "nominal_sweep_excludes_retries": true
   },
   "operational_warning_budgets": {
     "repository_bytes": 734003200,
@@ -477,6 +474,16 @@
         },
         "sha256": "70ae38313c5362217a2ac7dd611e11e5ee5d5d44eb904efff6a2b6ac2ce0a2bd"
       },
+      "f3308eba092c84fce8b44250fc001a170aaa0d73": {
+        "rows": [],
+        "recovery": {
+          "bytes": 0,
+          "files": 0,
+          "max_file_bytes": 0,
+          "compressed_bytes": 0
+        },
+        "sha256": "c4dbf436d8c32319ef950e4edb98d9afb29f6bb000ffd80f45c4eddd88e30ee8"
+      },
       "55708a17c7b714c430fc01d81e972ba597efe4ec": {
         "rows": [],
         "recovery": {
@@ -767,7 +774,7 @@
         },
         "sha256": "4c6441937535c3bc1945546636d871fc7ae528ab474b24798dcbe507158ac928"
       },
-      "67777ae3e9a09450f113856dc44e09abb6585d56": {
+      "5f762841841f44d40064030a646123274f95bf47": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -775,7 +782,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "9fd77d040366c7d273e45bfbdc54da9f344e68da2fd5a45751cf9afa1b6fa62e"
+        "sha256": "6e6a2a27bd08c5569f660b55281aca611d9c91957d6051685133fba7428f7ba8"
       },
       "4e6b5f165e8d0ce32b5138c8b72c645435b4a5fe": {
         "rows": [],
@@ -827,7 +834,7 @@
         },
         "sha256": "310be1c12b320f5642fcfb4f5b537cd38754208dd394a71cb47ccc2ca30a487e"
       },
-      "81a94ae7cb13c4b53702d2b8d1b1571f4a292f01": {
+      "f63b834bdde28ac75d8f55dcbfdee3ec7f1f1669": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -835,7 +842,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "81871d1bb6bb37036fc1dcbe234c1c9255034389cd73208117f3584bd6020cb1"
+        "sha256": "0a8956c8ee56ed2802471c1ce02f5d58341a1ac83510e26b0d3d6d405fe31eec"
       },
       "7ed0955e463ca15c5ce66b93455b10b93c285c76": {
         "rows": [],
@@ -980,10 +987,10 @@
     }
   },
   "branch_tree_scan": {
-    "fetched": 5,
-    "reused": 81,
+    "fetched": 3,
+    "reused": 84,
     "incomplete": 0,
-    "cached_heads": 86
+    "cached_heads": 87
   },
   "recovery_tree_capacity": {
     "status": "MEASURED",
@@ -1016,11 +1023,11 @@
         }
       },
       {
-        "observed_at": "2026-12-13T19:59:55.065408+00:00",
+        "observed_at": "2026-12-13T20:19:54.538323+00:00",
         "metrics": {
           "repository_bytes": 112617472,
           "cache_bytes": 183271330,
-          "artifact_bytes": 642842,
+          "artifact_bytes": 638022,
           "release_asset_bytes": 408166246,
           "recovery_store_largest_tree_bytes": 0,
           "recovery_store_max_file_bytes": 0
@@ -1031,7 +1038,7 @@
       "artifact_bytes": {
         "samples": 3,
         "intervals": 2,
-        "current_bytes": 642842,
+        "current_bytes": 638022,
         "warning_budget_bytes": 419430400,
         "basis": "INSUFFICIENT_HISTORY"
       },
