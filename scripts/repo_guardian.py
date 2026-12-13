@@ -681,25 +681,49 @@ def restore_sample(repo, candidates, previous, now, start, errors):
 
 
 # Immutable commit-tree metadata: reuse only complete scans from this repository.
+def recovery_tree_stats(tree):
+    """Measure recovery evidence separately from source code and Git history."""
+    stats = dict(bytes=0, files=0, max_file_bytes=0, compressed_bytes=0)
+    for x in tree:
+        p = x.get('path', '')
+        if x.get('type') != 'blob' or not (p.startswith(('recovery-evidence/', 'evidence/native_f1_policy/')) or re.search(r'(?:^|/)fusion_strategy_recovery\.(?:jsonl|jsonl\.gz)$', p)):
+            continue
+        size = x.get('size')
+        if type(size) is not int or size < 0:
+            raise ValueError('incomplete recovery evidence size')
+        stats['bytes'] += size
+        stats['files'] += 1
+        stats['max_file_bytes'] = max(stats['max_file_bytes'], size)
+        if p.endswith(('.gz', '.zst', '.zip')):
+            stats['compressed_bytes'] += size
+    return stats
+
+
 def scan_branch_trees(repo, previous, report, errors):
     prior = (previous or {}).get('branch_tree_cache', {})
-    old = prior.get('entries', {}) if isinstance(prior, dict) and prior.get('schema') == 1 and prior.get('repository') == repo else {}
+    old = prior.get('entries', {}) if isinstance(prior, dict) and prior.get('schema') == 2 and prior.get('repository') == repo else {}
     if not isinstance(old, dict):
         old = {}
     entries, memo, large = {}, {}, []
+    recovery_branches = []
     budget, fetched, reused, incomplete = 256 * 1024, 0, 0, 0
 
-    def seal(pin, rows):
-        return hashlib.sha256(json.dumps([repo, pin, rows], sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()
+    def seal(pin, rows, recovery):
+        return hashlib.sha256(json.dumps([repo, pin, rows, recovery], sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()
 
     def valid(pin, record):
-        if not isinstance(record, dict) or set(record) != {'rows', 'sha256'}:
+        if not isinstance(record, dict) or set(record) != {'rows', 'recovery', 'sha256'}:
             return False
         rows = record['rows']
+        r = record['recovery']
+        if (not isinstance(r, dict) or set(r) != {'bytes','files','max_file_bytes','compressed_bytes'}
+                or any(type(v) is not int or v < 0 for v in r.values())
+                or max(r['max_file_bytes'], r['compressed_bytes']) > r['bytes']):
+            return False
         return (isinstance(rows, list) and all(isinstance(r, dict) and set(r) == {'path', 'bytes', 'sha'}
                 and isinstance(r['path'], str) and type(r['bytes']) is int and r['bytes'] >= 25 * MIB
                 and isinstance(r['sha'], str) and re.fullmatch(r'[0-9a-f]{40}', r['sha']) for r in rows)
-                and seal(pin, rows) == record['sha256'])
+                and seal(pin, rows, r) == record['sha256'])
 
     for b in paged(f'repos/{repo}/branches'):
         pin = b['commit']['sha']
@@ -715,7 +739,8 @@ def scan_branch_trees(repo, previous, report, errors):
                 raise ValueError('invalid tree response')
             rows = [{'path': x['path'], 'bytes': x['size'], 'sha': x['sha']}
                     for x in tree['tree'] if x.get('size', 0) >= 25 * MIB]
-            record = {'rows': rows, 'sha256': seal(pin, rows)}
+            recovery = recovery_tree_stats(tree['tree'])
+            record = {'rows': rows, 'recovery': recovery, 'sha256': seal(pin, rows, recovery)}
             if not valid(pin, record):
                 raise ValueError('invalid large-file identity')
             if tree['truncated']:
@@ -723,6 +748,8 @@ def scan_branch_trees(repo, previous, report, errors):
                 incomplete += 1
                 large.extend({'branch': b['name'], **x} for x in rows)
                 continue
+        if record['recovery']['files']:
+            recovery_branches.append({'branch': b['name'], **record['recovery']})
         memo[pin] = record
         if pin not in entries:
             cost = len(json.dumps({pin: record}, ensure_ascii=True).encode()) + 8
@@ -730,9 +757,15 @@ def scan_branch_trees(repo, previous, report, errors):
                 entries[pin] = record
                 budget -= cost
         large.extend({'branch': b['name'], **x} for x in record['rows'])
-    report['branch_tree_cache'] = {'schema': 1, 'repository': repo, 'entries': entries}
+    report['branch_tree_cache'] = {'schema': 2, 'repository': repo, 'entries': entries}
     report['branch_tree_scan'] = {'fetched': fetched, 'reused': reused, 'incomplete': incomplete,
                                   'cached_heads': len(entries)}
+    recovery_branches.sort(key=lambda r: (-r['bytes'], r['branch']))
+    report['recovery_tree_capacity'] = {'status': 'INCOMPLETE' if incomplete else 'MEASURED',
+        'max_branch_bytes': max((r['bytes'] for r in recovery_branches), default=0),
+        'max_file_bytes': max((r['max_file_bytes'] for r in recovery_branches), default=0),
+        'branches_with_evidence': len(recovery_branches), 'largest_branches': recovery_branches[:8],
+        'basis': 'largest current branch tree, not sum of copies or Git history'}
     return large
 
 
@@ -846,8 +879,7 @@ def audit(repo, apply=False, archive=True):
     limits = {"repository_bytes": 700 * MIB, "artifact_bytes": 400 * MIB, "cache_bytes": 8 * GIB,
               'checkpoint_uncompressed_bytes': 576 * MIB}
     report["operational_warning_budgets"] = limits
-    report["capacity_history"] = capacity_forecast(metrics, limits, previous, now)
-    alerts.extend(threshold_alerts(metrics, limits, previous, now))
+
     # Inspect every branch's tree without checking out or downloading data/history.
     try:
         large = scan_branch_trees(repo, previous, report, errors)
@@ -864,6 +896,13 @@ def audit(repo, apply=False, archive=True):
         alerts.extend(large_file_alerts(large, previous, now))
     except Exception as exc:
         errors.append(f"branch trees: {type(exc).__name__}")
+    recovery = report.get("recovery_tree_capacity", {})
+    if recovery.get("status") == "MEASURED":
+        metrics["recovery_store_largest_tree_bytes"] = recovery["max_branch_bytes"]
+        metrics["recovery_store_max_file_bytes"] = recovery["max_file_bytes"]
+        limits.update(recovery_store_largest_tree_bytes=64*MIB,recovery_store_max_file_bytes=16*MIB)
+    report["capacity_history"] = capacity_forecast(metrics, limits, previous, now)
+    alerts.extend(threshold_alerts(metrics, limits, previous, now))
     last_commit = utc(head["commit"]["committer"]["date"])
     report["default_branch_commit_age_days"] = max(0, (now - last_commit).days)
     if not metadata["private"] and (now - last_commit).days >= 30:
