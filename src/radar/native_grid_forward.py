@@ -35,6 +35,11 @@ def _stat(values):
     return sum(values) / len(values) if values else None
 
 
+def horizon_efficiency(values, horizon):
+    """Fixed-horizon event mark per planned session, not portfolio return."""
+    return _stat(values)/horizon if values and horizon>0 else None
+
+
 def admit(evidence, q):
     """Report each blocker; stress return never participates in admission."""
     failures = []
@@ -86,6 +91,8 @@ def evaluate(events, prices):
                      "holdout": len(holdout), "months": months,
                      "exact_entry_sessions": len({row[0] for row in holdout}),
                      "distinct_tickers_not_independent_issuers": len(tickers),
+                     "net_1x_per_planned_session": horizon_efficiency([x[1] for x in holdout],horizon),
+                     "excess_1x_per_planned_session": horizon_efficiency([x[2] for x in holdout],horizon),
                      "net_1x": _stat([x[1] for x in holdout]),
                      "excess_1x": _stat([x[2] for x in holdout]), "net_2x": _stat([x[3] for x in holdout]),
                      "excess_2x": _stat([x[4] for x in holdout]), "bootstrap_lower_1x": lower, "_p": p})
