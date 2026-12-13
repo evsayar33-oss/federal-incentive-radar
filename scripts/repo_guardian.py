@@ -746,34 +746,84 @@ def verify_archive_sample(repo, candidate, now):
 
 
 def restore_sample(repo, candidates, previous, now, start, errors):
-    """Rotate verified archive samples, accelerating as the collection grows."""
-    if not candidates:
-        return {"status": "NO_ELIGIBLE", "eligible_count": 0}
+    """Round-robin cold restore with durable retry memory and failure isolation.
+
+    Each invocation downloads at most one pair. A bad or oversized pair cannot
+    permanently block the rest of the sweep. Failed evidence remains visible
+    until byte verification succeeds; never delete or mutate the source.
+    """
     candidates = sorted(candidates, key=lambda a: a["artifact_id"])
+    by_id = {a["artifact_id"]: a for a in candidates}
+    if len(by_id) != len(candidates):
+        raise ValueError("duplicate restore candidate identity")
     old = (previous or {}).get("archive_restore", {})
     prior_id = old.get("artifact_id", -1)
+    cursor = old.get("sweep_cursor", prior_id)
+    if type(cursor) is not int:
+        cursor = -1
+    pending = {}
+    for key, row in old.get("pending", {}).items():
+        if isinstance(row, dict) and str(key).isdigit() and row.get("status") in ("FAILED", "DEFERRED_DISK_BUDGET"):
+            pending[str(key)] = row
+    if old.get("status") in ("FAILED", "DEFERRED_DISK_BUDGET") and type(prior_id) is int and prior_id>=0:
+        pending.setdefault(str(prior_id), {"status":old["status"],"attempted_at":old.get("attempted_at", "")})
     cadence = 1 if len(candidates) > 52 else 7
     coverage = {"eligible_count": len(candidates), "sample_interval_days": cadence,
                 "nominal_sweep_days": len(candidates)*cadence}
-    if old.get("status") == "VERIFIED" and any(a["artifact_id"] == prior_id for a in candidates):
+    def finish(result, *, report_pending=True):
+        failed=sum(row["status"]=="FAILED" for row in pending.values())
+        if report_pending and failed:
+            errors.append(f"archive restore: {failed} unresolved failed verification(s)")
+        return {**result, **coverage, "sweep_cursor":cursor, "pending":pending,
+                "pending_count":len(pending), "unresolved_failed_count":failed,
+                "nominal_sweep_excludes_retries":True}
+    if not candidates:
+        if not pending:
+            return {"status":"NO_ELIGIBLE","eligible_count":0}
+        return finish({"status":"NO_ELIGIBLE_PENDING_VERIFICATION"})
+    # Missing inventory entries are not proof that failed evidence was repaired.
+    # Retain them in pending, but do not attempt a download of an absent pair.
+    if old.get("status") == "VERIFIED" and not pending and prior_id in by_id:
         if now - utc(old["verified_at"]) < timedelta(days=cadence):
-            return {**old, **coverage}
-    candidate = next((a for a in candidates if a["artifact_id"] == prior_id), None) if old.get("status") in ("FAILED", "DEFERRED_DISK_BUDGET") else None
-    if candidate is None:
-        candidate = next((a for a in candidates if a["artifact_id"] > prior_id), candidates[0])
+            return finish(old)
+    if old.get("attempted_at"):
+        try:
+            age = now-utc(old["attempted_at"])
+            if timedelta(0)<=age<timedelta(days=1 if pending else cadence):
+                return finish(old)
+        except (ValueError,TypeError):
+            pass
     if time.monotonic() - start > 540:
-        return {**old, "status": "DEFERRED_TIME_BUDGET", "eligible_count": len(candidates)}
-    disk = shutil.disk_usage(tempfile.gettempdir())
-    needed = candidate["zip"]["size"] + candidate["receipt"]["size"]
-    if needed > max(0, disk.free-max(GIB, disk.total//10)):
-        return {**coverage, "status": "DEFERRED_DISK_BUDGET",
-                "artifact_id": candidate["artifact_id"], "tag": candidate["tag"]}
+        return finish({**old, "status": "DEFERRED_TIME_BUDGET"})
+    # Alternate ordinary coverage with oldest unresolved retry. A retry never
+    # changes the ordinary sweep cursor. With a single pair, retry directly.
+    retry_ids=[int(k) for k in pending if int(k) in by_id]
+    retry_turn=bool(retry_ids and (len(candidates)==1 or old.get("lane")=="sweep"))
+    if retry_turn:
+        candidate=by_id[min(retry_ids,key=lambda i:(pending[str(i)].get("attempted_at",""),i))]
+        lane="retry"
+    else:
+        candidate=next((a for a in candidates if a["artifact_id"]>cursor),candidates[0])
+        lane="sweep"
+        cursor=candidate["artifact_id"]
+    aid=candidate["artifact_id"];key=str(aid)
+    common={"artifact_id":aid,"tag":candidate["tag"],"lane":lane,"attempted_at":now.isoformat()}
+    disk=shutil.disk_usage(tempfile.gettempdir())
+    needed=candidate["zip"]["size"]+candidate["receipt"]["size"]
+    if needed>max(0,disk.free-max(GIB,disk.total//10)):
+        if pending.get(key,{}).get("status")!="FAILED":
+            pending[key]={"status":"DEFERRED_DISK_BUDGET","attempted_at":now.isoformat()}
+        else:
+            pending[key]={**pending[key],"attempted_at":now.isoformat()}
+        return finish({**common,"status":"DEFERRED_DISK_BUDGET"})
     try:
-        return {**verify_archive_sample(repo, candidate, now), **coverage}
+        verified=verify_archive_sample(repo,candidate,now)
+        pending.pop(key,None)
+        return finish({**verified,**common})
     except Exception as exc:
-        errors.append(f"archive restore {candidate['artifact_id']}: {type(exc).__name__}; verification failed")
-        return {"status": "FAILED", "artifact_id": candidate["artifact_id"],
-                "tag": candidate["tag"], "eligible_count": len(candidates)}
+        pending[key]={"status":"FAILED","attempted_at":now.isoformat(),"reason":type(exc).__name__}
+        errors.append(f"archive restore {aid}: {type(exc).__name__}; verification failed")
+        return finish({**common,"status":"FAILED"})
 
 
 # Immutable commit-tree metadata: reuse only complete scans from this repository.
