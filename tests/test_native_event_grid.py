@@ -17,3 +17,6 @@ class NativeEvents(unittest.TestCase):
         self.assertEqual(r["planned"],len(n.RULES))
         self.assertGreater(r["with_exposure"],0)
         self.assertFalse(r["paper_approved"])
+        negatives=[x for x in r["results"] if x["strategy_recovery"]["original_nonpositive_diagnostic_by_year"]]
+        self.assertTrue(negatives)
+        self.assertTrue(all(x["strategy_recovery"]["outcome_conditioned"] for x in negatives))

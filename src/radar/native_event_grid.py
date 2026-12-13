@@ -70,7 +70,7 @@ def study(events,prices):
     # Cache identical issuer/event/horizon/side paths once across entry rules.
     exit_cache={}
     for family,n,mode,h,side in RULES:
-        held={};n_ready=0;missing=0;n_active=0;gross=0.;costed=[0.,0.];year={};exit_book={};exit_missing=0
+        held={};n_ready=0;missing=0;n_active=0;gross=0.;costed=[0.,0.];year={};exit_book={};recovery_book={};exit_missing=0
         for e,(features,marks) in batches[family]:
             ok=qualifies(features.get(n,{}),mode)
             if ok is None or h not in marks:missing+=1;continue
@@ -88,7 +88,9 @@ def study(events,prices):
                     exit_cache[key]=compare_exits(vals[:-1],vals,COSTS[0])
                 else:exit_cache[key]={}
             replay=exit_cache[key]
-            if replay:add_exits(exit_book,str(a.year),replay)
+            if replay:
+                add_exits(exit_book,str(a.year),replay)
+                if replay["fixed"]["net"]<=0:add_exits(recovery_book,str(a.year),replay)
             else:exit_missing+=1
             signed=side*(raw-bench);gross+=signed
             for i,c in enumerate(COSTS):costed[i]+=signed-c
@@ -97,7 +99,9 @@ def study(events,prices):
                         "ready":n_ready,"missing":missing,"nonoverlap_active":n_active,
                         "mean_excess_before_cost":gross/n_active if n_active else None,
                         "mean_excess_costed":[v/n_active if n_active else None for v in costed],"yearly_stress":year,
-                        "exit_next_close_reference_only":{"cost":COSTS[0],"missing":exit_missing,"by_year":exit_report(exit_book)}})
+                        "exit_next_close_reference_only":{"cost":COSTS[0],"missing":exit_missing,"by_year":exit_report(exit_book)},
+                        "strategy_recovery":{"original_nonpositive_diagnostic_by_year":exit_report(recovery_book),
+                                             "outcome_conditioned":True,"untouched_oos":False}})
     return {"schema":VERSION,"planned":len(RULES),"with_exposure":sum(r["nonoverlap_active"]>0 for r in results),
             "research_only":True,"h083_untouched":True,"paper_approved":False,"live_allowed":False,
             "limitations":"Current-universe event replay, hypothetical close reference, signed benchmark-relative controls; no PIT survival proof.",
