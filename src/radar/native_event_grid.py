@@ -5,6 +5,7 @@ share fabricated timestamps. No use of post-signal price as a feature.
 Historical event replay/current universe: not prospective or accepted alpha.
 """
 from itertools import product
+from .exit_policy_research import compare as compare_exits, add as add_exits, report as exit_report
 from math import isfinite
 import pandas as pd
 
@@ -66,8 +67,10 @@ def study(events,prices):
         features=signal_features(event,prices)
         if features is not None:batches[event["family"]].append((event,features))
     results=[]
+    # Cache identical issuer/event/horizon/side paths once across entry rules.
+    exit_cache={}
     for family,n,mode,h,side in RULES:
-        held={};n_ready=0;missing=0;n_active=0;gross=0.;costed=[0.,0.];year={}
+        held={};n_ready=0;missing=0;n_active=0;gross=0.;costed=[0.,0.];year={};exit_book={};exit_missing=0
         for e,(features,marks) in batches[family]:
             ok=qualifies(features.get(n,{}),mode)
             if ok is None or h not in marks:missing+=1;continue
@@ -76,13 +79,25 @@ def study(events,prices):
             a,b,raw,bench=marks[h]
             if e["ticker"] in held and a<=held[e["ticker"]]:continue
             held[e["ticker"]]=b;n_active+=1
+            key=(e["ticker"],a,b,side)
+            if key not in exit_cache:
+                ds=prices["SPY"].loc[a:b].index
+                stock=prices[e["ticker"]].reindex(ds).tolist();bench_path=prices["SPY"].reindex(ds).tolist()
+                if len(ds)==h+1 and all(isfinite(x) and x>0 for x in stock+bench_path):
+                    vals=[side*(x/stock[0]-y/bench_path[0]) for x,y in zip(stock,bench_path)]
+                    exit_cache[key]=compare_exits(vals[:-1],vals,COSTS[0])
+                else:exit_cache[key]={}
+            replay=exit_cache[key]
+            if replay:add_exits(exit_book,str(a.year),replay)
+            else:exit_missing+=1
             signed=side*(raw-bench);gross+=signed
             for i,c in enumerate(COSTS):costed[i]+=signed-c
             y=year.setdefault(str(a.year),[0,0.]);y[0]+=1;y[1]+=signed-COSTS[1]
         results.append({"family":family,"lookback":n,"mode":mode,"hold_sessions":h,"direction":side,
                         "ready":n_ready,"missing":missing,"nonoverlap_active":n_active,
                         "mean_excess_before_cost":gross/n_active if n_active else None,
-                        "mean_excess_costed":[v/n_active if n_active else None for v in costed],"yearly_stress":year})
+                        "mean_excess_costed":[v/n_active if n_active else None for v in costed],"yearly_stress":year,
+                        "exit_next_close_reference_only":{"cost":COSTS[0],"missing":exit_missing,"by_year":exit_report(exit_book)}})
     return {"schema":VERSION,"planned":len(RULES),"with_exposure":sum(r["nonoverlap_active"]>0 for r in results),
             "research_only":True,"h083_untouched":True,"paper_approved":False,"live_allowed":False,
             "limitations":"Current-universe event replay, hypothetical close reference, signed benchmark-relative controls; no PIT survival proof.",
