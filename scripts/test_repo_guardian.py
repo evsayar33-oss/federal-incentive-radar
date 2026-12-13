@@ -88,9 +88,13 @@ class GuardianTests(unittest.TestCase):
             self.assertEqual(guardian.repair_inactivity('a/b', workflows, True), ['disabled_inactivity'])
             self.assertEqual(api.call_count, 3)
             self.assertEqual(api.call_args_list[1].args, ('repos/a/b/actions/workflows/2/enable', 'PUT'))
+        self.assertEqual(workflows[2]['state'], 'active')
+        workflows[2]['state']='disabled_inactivity'
         with patch.object(guardian, 'api', return_value={'state':'disabled_manually'}) as api:
             self.assertEqual(guardian.repair_inactivity('a/b', workflows, True), [])
             self.assertEqual(api.call_count, 1)
+        self.assertEqual(workflows[2]['state'], 'disabled_manually')
+        workflows[2]['state']='disabled_inactivity'
         with patch.object(guardian, 'api', side_effect=[{'state':'disabled_inactivity'}, {}, {'state':'disabled_inactivity'}]):
             with self.assertRaises(RuntimeError):
                 guardian.repair_inactivity('a/b', workflows, True)
@@ -609,6 +613,30 @@ class ArchiveSelfHealingTests(unittest.TestCase):
         with patch.object(guardian,'api',return_value={'id':1}),patch.object(guardian,'paged',return_value=assets),patch.object(guardian,'release_download',side_effect=read),patch.object(guardian,'archive_disk_ready',return_value=True):
             with self.assertRaisesRegex(ValueError,'readback mismatch'):
                 guardian.preserve_artifact('a/b',{'id':1,'size_in_bytes':len(raw)},'head')
+
+class VerifiedWorkflowRepairTests(unittest.TestCase):
+    def test_ambiguous_enable_reconciled_without_second_write(self):
+        workflows=[{"id":1,"path":"one.yml","state":"disabled_inactivity"}]
+        receipts=[];errors=[]
+        with patch.object(guardian,"api",side_effect=[
+            {"state":"disabled_inactivity"},subprocess.TimeoutExpired("gh",120),
+            {"state":"active"}]) as api:
+            self.assertEqual(guardian.repair_inactivity("a/b",workflows,True,errors=errors,receipts=receipts),["one.yml"])
+            self.assertEqual(sum(len(x.args)>1 for x in api.call_args_list),1)
+        self.assertEqual(workflows[0]["state"],"active")
+        self.assertTrue(receipts[0]["ambiguous_write_reconciled"])
+        self.assertEqual(errors,[])
+    def test_one_failure_does_not_starve_other_repairs(self):
+        workflows=[{"id":i,"path":str(i),"state":"disabled_inactivity"} for i in (1,2,3)]
+        errors=[];receipts=[]
+        with patch.object(guardian,"api",side_effect=[
+            {"state":"disabled_inactivity"},subprocess.CalledProcessError(1,"gh",stderr="HTTP 403"),
+            {"state":"disabled_manually"},
+            {"state":"disabled_inactivity"},{},{"state":"active"}]) as api:
+            self.assertEqual(guardian.repair_inactivity("a/b",workflows,True,errors=errors,receipts=receipts),["3"])
+        self.assertEqual(len(errors),1)
+        self.assertEqual([x["state"] for x in workflows],["disabled_inactivity","disabled_manually","active"])
+        self.assertEqual([x["status"] for x in receipts],["REPAIR_UNVERIFIED","VERIFIED_ACTIVE"])
 
 if __name__ == '__main__':
     unittest.main()
