@@ -685,5 +685,69 @@ class ArchiveFairRetryTests(unittest.TestCase):
         self.assertTrue(errors)
 
 
+class NativeEvidenceHealthTests(unittest.TestCase):
+    def test_verified_blob_identity_and_read_only(self):
+        raw=b'{"asof_utc":"2026-12-13T12:00:00+00:00","total_evidence_events":2}'
+        import hashlib,base64
+        sha=hashlib.sha1(f"blob {len(raw)}\\0".encode()+raw).hexdigest()
+        meta={"size":len(raw),"sha":sha,"encoding":"base64","content":base64.b64encode(raw).decode()}
+        with patch.object(guardian,"api",return_value=meta) as read:
+            self.assertEqual(guardian.native_read_blob("a/b","state","latest.json"),(raw,sha))
+            self.assertEqual(read.call_count,1)
+        with patch.object(guardian,"api",return_value={**meta,"sha":"0"*40}):
+            with self.assertRaises(ValueError):guardian.native_read_blob("a/b","state","latest.json")
+
+    def test_fresh_not_proof_of_research_effectiveness(self):
+        now=datetime(2026,12,13,12,tzinfo=timezone.utc)
+        data={"asof_utc":now.isoformat(),"status":"RESEARCH_ONLY_NO_NEW_OFFICIAL_LAB_APPROVAL",
+              "total_evidence_events":0,"new_lab_accepts":0}
+        with patch.object(guardian,"native_read_blob",return_value=(json.dumps(data).encode(),"a"*40)):
+            result=guardian.native_evidence_health("owner/quant_superlab","main",None,now,guardian.time.monotonic())
+            self.assertEqual(result["status"],"FRESH_RECEIPT")
+            self.assertFalse(result["research_effectiveness_verified"])
+            self.assertEqual(result["source_counts"]["total_evidence_events"],0)
+            again=guardian.native_evidence_health("owner/quant_superlab","main",{"native_evidence_health":result},now,guardian.time.monotonic())
+            self.assertEqual(again["publication_progress"],"UNCHANGED_RECEIPT")
+            stale=guardian.native_contract_receipt("owner/quant_superlab","main",now+timedelta(hours=13))
+            self.assertEqual(stale["status"],"STALE_RECEIPT")
+
+    def test_federal_source_failure_is_not_green(self):
+        now=datetime(2026,12,13,12,tzinfo=timezone.utc)
+        data={"ok":False,"last_attempt_utc":now.isoformat(),"error":"untrusted secret detail"}
+        with patch.object(guardian,"native_read_blob",return_value=(json.dumps(data).encode(),"a"*40)):
+            row=guardian.native_contract_receipt("owner/federal-incentive-radar","main",now)
+        self.assertEqual(row["status"],"SOURCE_REPORTED_FAILURE")
+        self.assertNotIn("untrusted",json.dumps(row))
+
+    def test_missing_native_receipt_retains_prior_verification(self):
+        now=datetime(2026,12,13,12,tzinfo=timezone.utc)
+        prior={"receipt_pin":"a"*40,"observed_at":now.isoformat()}
+        with patch.object(guardian,"native_contract_receipt",side_effect=ValueError("private detail")):
+            row=guardian.native_evidence_health("owner/bist_scanner","main",{"native_evidence_health":{"last_verified":prior}},now,guardian.time.monotonic())
+        self.assertEqual(row["status"],"UNVERIFIED")
+        self.assertEqual(row["last_verified"],prior)
+        self.assertFalse(row["research_effectiveness_verified"])
+
+
+
+class PreventiveCapacityTests(unittest.TestCase):
+    def test_long_scenarios_and_no_quota_or_destructive_claim(self):
+        now=datetime(2026,12,13,tzinfo=timezone.utc)
+        previous={"capacity_history":{"schema":1,"release_inventory_version":1,
+            "samples":[{"observed_at":(now-timedelta(days=i)).isoformat(),
+                         "metrics":{"repository_bytes":100-i*10}} for i in (4,3,2,1)]}}
+        h=guardian.capacity_forecast({"repository_bytes":100},{"repository_bytes":200},previous,now)
+        row=h["forecasts"]["repository_bytes"]
+        self.assertEqual(row["projected_bytes"]["1825"]["baseline"],18350)
+        self.assertEqual(row["days_to_warning_budget"],10.)
+        plan=guardian.preventive_capacity_plan(h)
+        self.assertEqual(plan["items"]["repository_bytes"]["priority"],"BASELINE_WITHIN_30_DAYS")
+        self.assertFalse(plan["account_quota_verified"])
+        self.assertFalse(plan["items"]["repository_bytes"]["destructive_action_authorized"])
+
+    def test_missing_or_unmeasured_forecasts_do_not_trigger_action(self):
+        result=guardian.preventive_capacity_plan({"forecasts":{"repository_bytes":{"basis":"INSUFFICIENT_HISTORY"}}})
+        self.assertFalse(result["items"])
+
 if __name__ == '__main__':
     unittest.main()
