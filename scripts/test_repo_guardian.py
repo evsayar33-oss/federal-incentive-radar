@@ -488,5 +488,28 @@ class CapacityForecastTests(unittest.TestCase):
             self.assertEqual(guardian.archive_batch_limit(rows,now),expected)
 
 
+class RecoveryTreeCapacityTests(unittest.TestCase):
+    def test_capacity_is_not_sum_of_duplicate_branches(self):
+        tree={'truncated':False,'tree':[
+            {'type':'blob','path':'recovery-evidence/receipts/a.json.gz','size':17,'sha':'c'*40},
+            {'type':'blob','path':'recovery-evidence/progress.json','size':11,'sha':'d'*40},
+            {'type':'blob','path':'lab/strategy_recovery.py','size':100,'sha':'e'*40}]}
+        branches=[{'name':'strategy-recovery-state','commit':{'sha':'a'*40}},
+                  {'name':'old-copy','commit':{'sha':'a'*40}}]
+        out={};errors=[]
+        with patch.object(guardian,'paged',return_value=branches),patch.object(guardian,'api',return_value=tree) as read:
+            guardian.scan_branch_trees('owner/repo',None,out,errors)
+            self.assertEqual(read.call_count,1)
+        self.assertEqual(out['recovery_tree_capacity']['max_branch_bytes'],28)
+        self.assertEqual(out['recovery_tree_capacity']['max_file_bytes'],17)
+        self.assertEqual(out['recovery_tree_capacity']['branches_with_evidence'],2)
+        self.assertEqual(out['recovery_tree_capacity']['largest_branches'][0]['compressed_bytes'],17)
+        again={}
+        with patch.object(guardian,'paged',return_value=branches),patch.object(guardian,'api') as read:
+            guardian.scan_branch_trees('owner/repo',out,again,errors)
+            read.assert_not_called()
+        self.assertEqual(out['recovery_tree_capacity'],again['recovery_tree_capacity'])
+
+
 if __name__ == '__main__':
     unittest.main()
