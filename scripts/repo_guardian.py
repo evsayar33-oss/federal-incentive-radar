@@ -653,7 +653,7 @@ def capacity_forecast(metrics, policy, previous, now):
             item.update(basis='MEASURED_DAILY_SCENARIOS', median_growth_bytes_per_day=round(rate),
                         stress_growth_bytes_per_day=round(stress),
                         projected_bytes={str(d): {'baseline': round(value+rate*d),
-                                                  'stress': round(value+stress*d)} for d in (7,30,90,365)})
+                                                  'stress': round(value+stress*d)} for d in (7,30,90,365,1095,1825)})
             limit = policy.get(key)
             if limit is not None:
                 item['days_to_warning_budget'] = 0 if value >= limit else round((limit-value)/rate,2) if rate else None
@@ -662,6 +662,27 @@ def capacity_forecast(metrics, policy, previous, now):
     return {'schema': 1, 'release_inventory_version': 1, 'samples': [{'observed_at': t.isoformat(), 'metrics': v} for t,v in samples],
             'forecasts': result}
 
+
+def preventive_capacity_plan(history):
+    """Measured multi-day scenarios, not billing quotas or permission to delete.
+    Extrapolation beyond the observation window is explicitly conditional.
+    """
+    plans={}
+    for key,row in history.get("forecasts",{}).items():
+        if row.get("basis")!="MEASURED_DAILY_SCENARIOS":continue
+        budget=row.get("warning_budget_bytes");current=row.get("current_bytes")
+        base=row.get("days_to_warning_budget");stress=row.get("stress_days_to_warning_budget")
+        if type(budget) is not int or type(current) is not int or current>=budget:continue
+        if base is not None and 0<base<=30:
+            priority="BASELINE_WITHIN_30_DAYS"
+        elif stress is not None and 0<stress<=14:
+            priority="STRESS_WITHIN_14_DAYS"
+        else:continue
+        plans[key]={"priority":priority,"baseline_days":base,"stress_days":stress,
+            "action":"INSPECT_GROWING_COMPONENT_AND_PREPARE_VERIFIED_CAPACITY_CHANGE",
+            "destructive_action_authorized":False}
+    return {"schema":1,"scenario_only":True,"forecast_horizons_days":[7,30,90,365,1095,1825],
+            "account_quota_verified":False,"items":plans}
 
 def threshold_alerts(metrics, policy, previous, now):
     alerts = []
@@ -915,6 +936,137 @@ def scan_branch_trees(repo, previous, report, errors):
     return large
 
 
+# Native producer contracts: only this repository's own source is read.
+# An Actions success is deliberately not a substitute for these receipts.
+NATIVE_CONTRACTS = {
+    "quant_superlab": ("research/h119-autonomous-evidence","research_evidence/h119/latest.json","asof_utc",12,("total_evidence_events","new_lab_accepts"),("status",)),
+    "early_accumulation_radar": ("research/v18-adaptive-evidence","research_archive/v18/latest.json","asof",6,("total_actual_tests","unique_rules","first_seen_observations","new_tests","new_settlements"),("official_gate",)),
+    "bist_scanner": ("fsi-state","latest.json","asof",96,("discovery.cycle","discovery.unique_recipes","price_ever","fundamental_ever"),("status","disclosure_status","authorized_feed","ownership_source.status")),
+    "US_SCANNER": ("fsi-state","latest.json","asof",96,("discovery.cycle","discovery.unique_recipes","price_ever","fundamental_ever"),("status","disclosure_status","sec_index_status","ownership_source.status")),
+    "tier1_quant_terminal": ("state","engine_status.json","last_cycle",6,("cycles_this_job",),()),
+    "federal-incentive-radar": ("data","h083_forward_status.json","generated_utc",96,("watch_candidates","forward_months_closed","cohorts_frozen_this_run"),("last_complete_nyse_session",)),
+    "us_f1_bot": ("@default","data/shadow/paired_state.json","last_observed_utc",96,("sessions","control.n","candidate.n"),()),
+    "global_capital_radar": ("@default","history/rotation/latest.json","seen_at",36,("continuity.unavailable_count","continuity.stale_reference_count","continuity.alternative_count"),("continuity.status","primary_source_poll.status")),
+    "temel_eaverse": ("@default","state/latest.json","metadata.observed_at",12,("metadata.observable_cells","metadata.proven_cells","metadata.fusion_registered","metadata.fusion_settled","fusion_research.decision_count","fusion_research.outcome_count"),()),
+    "islem_onerisi_alarmi": ("research/ict-firstseen-ohlcv","observations/ict/source_status.json","captured_utc",36,("record_count","failed_source_count"),()),
+    "temel_islem": ("research/forward-evidence","ledger/@utc-day.jsonl","observed_at",2,(),("status",)),
+    "eaverse": ("@release","research-state-v1","published_at",6,("research.new_trials","research.new_event_trials","research.total_trials","research.total_event_trials"),()),
+}
+NATIVE_MAX_BYTES = 16*MIB
+
+def native_field(value, key):
+    for part in key.split("."):
+        if not isinstance(value,dict):return None
+        value=value.get(part)
+    return value
+
+def native_read_blob(repo, ref, path):
+    endpoint=f"repos/{repo}/contents/{quote(path,safe='/')}?ref={quote(ref,safe='')}"
+    meta=api(endpoint)
+    size=meta.get("size");pin=meta.get("sha")
+    if type(size) is not int or not 0<size<=NATIVE_MAX_BYTES or not isinstance(pin,str) or not re.fullmatch(r"[a-f0-9]{40}",pin):
+        raise ValueError("native receipt size or blob identity")
+    if meta.get("encoding")=="base64" and meta.get("content"):
+        raw=base64.b64decode("".join(meta["content"].split()),validate=True)
+    else:
+        raw=retry_read(lambda:gh("api",f"repos/{repo}/git/blobs/{pin}",
+            "-H","Accept: application/vnd.github.raw+json",binary=True),lambda:None)
+    if len(raw)!=size or hashlib.sha1(f"blob {size}\\0".encode()+raw).hexdigest()!=pin:
+        raise ValueError("native receipt blob mismatch")
+    return raw,pin
+
+def native_read_panel(repo):
+    import gzip
+    tag="research-state-v1"
+    release=api(f"repos/{repo}/releases/tags/{tag}")
+    pattern=re.compile(r"paper-panel-[0-9]{12}-[0-9]{4}-([a-f0-9]{64})\\.json(?:\\.gz)?")
+    assets=paged(f"repos/{repo}/releases/{release['id']}/assets")
+    items=sorted((a for a in assets if a.get("state")=="uploaded" and pattern.fullmatch(a["name"])),key=lambda a:a["name"])
+    if not items:raise ValueError("no native panel")
+    a=items[-1];size=a["size"];pin=pattern.fullmatch(a["name"])[1]
+    if type(size) is not int or not 0<size<=NATIVE_MAX_BYTES:raise ValueError("native panel size")
+    with tempfile.TemporaryDirectory() as temp:
+        release_download(repo,tag,a["name"],temp)
+        raw=(Path(temp)/a["name"]).read_bytes()
+    if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=pin:raise ValueError("native panel digest")
+    if a["name"].endswith(".gz"):
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:raw=stream.read(64*MIB+1)
+    if len(raw)>64*MIB:raise ValueError("native panel decoded size")
+    data=json.loads(raw)
+    if data.get("schema")!=1 or not isinstance(data.get("entries"),list):raise ValueError("native panel schema")
+    return data,pin
+
+def native_contract_receipt(repo, branch, now):
+    name=repo.rsplit("/",1)[-1]
+    ref,path,clock,hours,counters,labels=NATIVE_CONTRACTS[name]
+    if ref=="@release":
+        data,pin=native_read_panel(repo)
+    elif "@utc-day" in path:
+        # Only UTC today and yesterday. A missing current-day file at midnight
+        # is normal; never interpret an absent row as a zero observation count.
+        raw=None
+        for day in (now.date(),(now-timedelta(days=1)).date()):
+            try:raw,pin=native_read_blob(repo,ref,path.replace("@utc-day",day.isoformat()));break
+            except subprocess.CalledProcessError as exc:
+                if "HTTP 404" not in str(exc.stderr or ""):raise
+        if raw is None:raise ValueError("native ledger absent")
+        rows=[json.loads(line) for line in raw.splitlines() if line.strip()]
+        valid=[x for x in rows if isinstance(x,dict) and isinstance(x.get(clock),str)]
+        if not valid:raise ValueError("native ledger timestamp absent")
+        data=max(valid,key=lambda x:utc(x[clock]))
+        data={**data,"receipt_rows_in_file":len(rows)}
+        counters=(*counters,"receipt_rows_in_file")
+    else:
+        raw,pin=native_read_blob(repo,branch if ref=="@default" else ref,path)
+        data=json.loads(raw)
+    if not isinstance(data,dict):raise ValueError("native receipt schema")
+    stamp=native_field(data,clock)
+    if name=="federal-incentive-radar" and data.get("ok") is False:
+        stamp=data.get("last_attempt_utc")
+    if not isinstance(stamp,str):raise ValueError("native receipt timestamp absent")
+    observed=utc(stamp)
+    if observed.tzinfo is None or observed>now+timedelta(minutes=5):raise ValueError("native receipt clock")
+    age=max(0,(now-observed).total_seconds()/3600)
+    counts={k:v for k in counters if type(v:=native_field(data,k)) is int and v>=0}
+    statuses={k:v for k in labels if isinstance(v:=native_field(data,k),str) and re.fullmatch(r"[A-Za-z0-9_.:\\-]{1,100}",v)}
+    explicit_failure=(data.get("ok") is False or data.get("last_cycle_ok") is False)
+    state="SOURCE_REPORTED_FAILURE" if explicit_failure else "STALE_RECEIPT" if age>hours else "FRESH_RECEIPT"
+    return {"schema":1,"status":state,"source_ref":ref if ref!="@default" else branch,
+        "source_path":path,"receipt_pin":pin,"observed_at":observed.isoformat(),
+        "age_hours":round(age,2),"freshness_budget_hours":hours,"source_counts":counts,
+        "source_labels":statuses,"source_failure":explicit_failure,
+        "research_effectiveness_verified":False,"trade_authorized":False}
+
+def native_evidence_health(repo, branch, previous, now, start):
+    name=repo.rsplit("/",1)[-1]
+    if name not in NATIVE_CONTRACTS:return None
+    old=(previous or {}).get("native_evidence_health",{})
+    if time.monotonic()-start>480:
+        return {"schema":1,"status":"DEFERRED_TIME_BUDGET","last_verified":old.get("last_verified"),
+                "research_effectiveness_verified":False,"trade_authorized":False}
+    try:
+        row=native_contract_receipt(repo,branch,now)
+    except Exception as exc:
+        # Transport/permissions/missing evidence are never represented as fresh.
+        streak=old.get("unverified_streak",0)
+        return {"schema":1,"status":"UNVERIFIED","reason":type(exc).__name__,
+                "unverified_streak":min(1000,streak+1) if type(streak) is int and streak>=0 else 1,
+                "last_verified":old.get("last_verified"),"research_effectiveness_verified":False,"trade_authorized":False}
+    last=old.get("last_verified")
+    progress="FIRST_VERIFIED_RECEIPT"
+    if isinstance(last,dict):
+        progress="UNCHANGED_RECEIPT" if last.get("receipt_pin")==row["receipt_pin"] else "NEW_RECEIPT"
+    row["publication_progress"]=progress
+    before=last.get("source_counts",{}) if isinstance(last,dict) else {}
+    row["counter_deltas"]={k:v-before[k] for k,v in row["source_counts"].items()
+                           if type(before.get(k)) is int}
+    # A reset, archival compaction or no new market session is not an error.
+    # These are descriptive differences, never a proof of profitability.
+    row["unverified_streak"]=0
+    row["last_verified"]={k:row[k] for k in ("receipt_pin","observed_at","status","source_counts")}
+    return row
+
+
 def audit(repo, apply=False, archive=True):
     now = datetime.now(timezone.utc)
     start = time.monotonic()
@@ -1052,8 +1204,16 @@ def audit(repo, apply=False, archive=True):
         metrics["recovery_store_largest_tree_bytes"] = recovery["max_branch_bytes"]
         metrics["recovery_store_max_file_bytes"] = recovery["max_file_bytes"]
         limits.update(recovery_store_largest_tree_bytes=64*MIB,recovery_store_max_file_bytes=16*MIB)
+    native=native_evidence_health(repo,branch,previous,now,start)
+    if native is not None:
+        report["native_evidence_health"]=native
+        if native["status"] in ("SOURCE_REPORTED_FAILURE","STALE_RECEIPT") or native.get("unverified_streak",0)>=2:
+            alerts.append("Native research receipt: "+native["status"])
     report["capacity_history"] = capacity_forecast(metrics, limits, previous, now)
     alerts.extend(threshold_alerts(metrics, limits, previous, now))
+    report["preventive_capacity"]=preventive_capacity_plan(report["capacity_history"])
+    for key,row in report["preventive_capacity"]["items"].items():
+        alerts.append(f"{key}: {row['priority']} (measured multi-day scenario)")
     last_commit = utc(head["commit"]["committer"]["date"])
     report["default_branch_commit_age_days"] = max(0, (now - last_commit).days)
     if not metadata["private"] and (now - last_commit).days >= 30:
