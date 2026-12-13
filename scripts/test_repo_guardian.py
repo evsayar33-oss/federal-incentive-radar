@@ -638,5 +638,52 @@ class VerifiedWorkflowRepairTests(unittest.TestCase):
         self.assertEqual([x["state"] for x in workflows],["disabled_inactivity","disabled_manually","active"])
         self.assertEqual([x["status"] for x in receipts],["REPAIR_UNVERIFIED","VERIFIED_ACTIVE"])
 
+class ArchiveFairRetryTests(unittest.TestCase):
+    def test_bad_pair_cannot_starve_sweep_and_failure_stays_visible(self):
+        from types import SimpleNamespace
+        now=datetime(2026,12,13,tzinfo=timezone.utc)
+        candidates=[{"artifact_id":i,"tag":"evidence-archive-0",
+                     "zip":{"size":100},"receipt":{"size":10}} for i in (1,2,3)]
+        attempts=[]
+        def verify(repo,candidate,stamp):
+            aid=candidate["artifact_id"];attempts.append(aid)
+            if aid==1:raise ValueError("corrupt")
+            return {"status":"VERIFIED","artifact_id":aid,"verified_at":stamp.isoformat()}
+        old=None
+        with patch.object(guardian.shutil,"disk_usage",return_value=SimpleNamespace(total=10*guardian.GIB,free=8*guardian.GIB)),patch.object(guardian,"verify_archive_sample",side_effect=verify):
+            for day in range(5):
+                errors=[]
+                result=guardian.restore_sample("a/b",candidates,old,now+timedelta(days=day),guardian.time.monotonic(),errors)
+                self.assertEqual(result["unresolved_failed_count"],1)
+                self.assertTrue(errors)
+                old={"archive_restore":result}
+            self.assertEqual(attempts,[1,1,2,1,3])
+            self.assertEqual(result["sweep_cursor"],3)
+            self.assertEqual(result["pending"]["1"]["status"],"FAILED")
+    def test_retry_success_clears_only_verified_failure(self):
+        from types import SimpleNamespace
+        now=datetime(2026,12,13,tzinfo=timezone.utc)
+        c={"artifact_id":1,"tag":"evidence-archive-0","zip":{"size":100},"receipt":{"size":10}}
+        old={"archive_restore":{"artifact_id":1,"status":"FAILED","sweep_cursor":1,
+            "pending":{"1":{"status":"FAILED","attempted_at":""},"99":{"status":"FAILED","attempted_at":""}}}}
+        with patch.object(guardian.shutil,"disk_usage",return_value=SimpleNamespace(total=10*guardian.GIB,free=8*guardian.GIB)),patch.object(guardian,"verify_archive_sample",return_value={"status":"VERIFIED","verified_at":now.isoformat()}):
+            errors=[]
+            result=guardian.restore_sample("a/b",[c],old,now,guardian.time.monotonic(),errors)
+        self.assertNotIn("1",result["pending"])
+        self.assertIn("99",result["pending"])
+        self.assertEqual(result["unresolved_failed_count"],1)
+        self.assertTrue(errors)
+
+    def test_missing_inventory_does_not_clear_unresolved_failure(self):
+        now=datetime(2026,12,13,tzinfo=timezone.utc)
+        errors=[]
+        old={"archive_restore":{"artifact_id":1,"status":"FAILED"}}
+        result=guardian.restore_sample("a/b",[],old,now,guardian.time.monotonic(),errors)
+        self.assertEqual(result["status"],"NO_ELIGIBLE_PENDING_VERIFICATION")
+        self.assertEqual(result["unresolved_failed_count"],1)
+        self.assertIn("1",result["pending"])
+        self.assertTrue(errors)
+
+
 if __name__ == '__main__':
     unittest.main()
