@@ -549,5 +549,28 @@ class ReleaseInventoryCompletenessTests(unittest.TestCase):
         self.assertEqual(h['forecasts']['release_asset_bytes']['samples'],2)
 
 
+
+class ArchiveCoverageBudgetTests(unittest.TestCase):
+    def test_large_archives_participate_and_disk_pressure_defers_without_download(self):
+        now=datetime.now(timezone.utc)
+        tag='evidence-archive-0'
+        assets=[{'name':'artifact-1.zip','state':'uploaded','size':128*guardian.MIB},
+                {'name':'artifact-1.json','state':'uploaded','size':100}]
+        pairs=guardian.archive_pairs(tag,assets)
+        self.assertEqual(len(pairs),1)
+        from types import SimpleNamespace
+        with patch.object(guardian.shutil,'disk_usage',return_value=SimpleNamespace(total=10*guardian.GIB,free=guardian.GIB)),patch.object(guardian,'verify_archive_sample') as verify:
+            r=guardian.restore_sample('a/b',pairs,None,now,guardian.time.monotonic(),[])
+            self.assertEqual(r['status'],'DEFERRED_DISK_BUDGET')
+            self.assertEqual(r['artifact_id'],1)
+            verify.assert_not_called()
+        many=[{**pairs[0],'artifact_id':i} for i in range(60)]
+        old={'status':'VERIFIED','artifact_id':1,'verified_at':(now-timedelta(days=2)).isoformat()}
+        with patch.object(guardian.shutil,'disk_usage',return_value=SimpleNamespace(total=10*guardian.GIB,free=8*guardian.GIB)),patch.object(guardian,'verify_archive_sample',return_value={'status':'VERIFIED','artifact_id':2}) as verify:
+            r=guardian.restore_sample('a/b',many,{'archive_restore':old},now,guardian.time.monotonic(),[])
+            self.assertEqual(r['sample_interval_days'],1)
+            self.assertEqual(r['nominal_sweep_days'],60)
+            self.assertEqual(verify.call_args.args[1]['artifact_id'],2)
+
 if __name__ == '__main__':
     unittest.main()
