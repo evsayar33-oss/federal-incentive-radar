@@ -537,7 +537,12 @@ def capacity_forecast(metrics, policy, previous, now):
     if not isinstance(records, list):
         records = []
     days = {}
+    # Legacy samples could contain a partial release inventory. Retain all
+    # other capacity history; rebuild only the affected release-byte series.
+    legacy_release = history.get('release_inventory_version') != 1 if isinstance(history, dict) else True
     for row in [*records[-32:], prior, {'observed_at': now.isoformat(), 'metrics': metrics}]:
+        if legacy_release and isinstance(row, dict) and row is not None and row.get('metrics') is not metrics and isinstance(row.get('metrics'), dict):
+            row = {**row, 'metrics': {k: v for k, v in row['metrics'].items() if k != 'release_asset_bytes'}}
         item = normalize(row)
         if item is None:
             continue
@@ -571,7 +576,7 @@ def capacity_forecast(metrics, policy, previous, now):
                 item['days_to_warning_budget'] = 0 if value >= limit else round((limit-value)/rate,2) if rate else None
                 item['stress_days_to_warning_budget'] = 0 if value >= limit else round((limit-value)/stress,2) if stress else None
         result[key] = item
-    return {'schema': 1, 'samples': [{'observed_at': t.isoformat(), 'metrics': v} for t,v in samples],
+    return {'schema': 1, 'release_inventory_version': 1, 'samples': [{'observed_at': t.isoformat(), 'metrics': v} for t,v in samples],
             'forecasts': result}
 
 
@@ -871,6 +876,9 @@ def audit(repo, apply=False, archive=True):
     except Exception as exc:
         errors.append(f"release capacity: {type(exc).__name__}")
         release_inventory_complete = False
+        # A failed enumeration is not a measurement of total release storage.
+        metrics.pop('release_asset_bytes', None)
+    report['release_inventory_status'] = 'MEASURED' if release_inventory_complete else 'INCOMPLETE'
     if apply and archive and release_inventory_complete:
         report["archive_restore"] = restore_sample(repo, restore_candidates, previous, now, start, errors)
     else:
