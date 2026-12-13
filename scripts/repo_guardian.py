@@ -971,7 +971,7 @@ def native_read_blob(repo, ref, path):
     else:
         raw=retry_read(lambda:gh("api",f"repos/{repo}/git/blobs/{pin}",
             "-H","Accept: application/vnd.github.raw+json",binary=True),lambda:None)
-    if len(raw)!=size or hashlib.sha1(f"blob {size}\\0".encode()+raw).hexdigest()!=pin:
+    if len(raw)!=size or hashlib.sha1(b"blob "+str(size).encode("ascii")+bytes([0])+raw).hexdigest()!=pin:
         raise ValueError("native receipt blob mismatch")
     return raw,pin
 
@@ -979,7 +979,7 @@ def native_read_panel(repo):
     import gzip
     tag="research-state-v1"
     release=api(f"repos/{repo}/releases/tags/{tag}")
-    pattern=re.compile(r"paper-panel-[0-9]{12}-[0-9]{4}-([a-f0-9]{64})\\.json(?:\\.gz)?")
+    pattern=re.compile(r"paper-panel-[0-9]{12}-[0-9]{4}-([a-f0-9]{64})\.json(?:\.gz)?")
     assets=paged(f"repos/{repo}/releases/{release['id']}/assets")
     items=sorted((a for a in assets if a.get("state")=="uploaded" and pattern.fullmatch(a["name"])),key=lambda a:a["name"])
     if not items:raise ValueError("no native panel")
@@ -1028,7 +1028,7 @@ def native_contract_receipt(repo, branch, now):
     if observed.tzinfo is None or observed>now+timedelta(minutes=5):raise ValueError("native receipt clock")
     age=max(0,(now-observed).total_seconds()/3600)
     counts={k:v for k in counters if type(v:=native_field(data,k)) is int and v>=0}
-    statuses={k:v for k in labels if isinstance(v:=native_field(data,k),str) and re.fullmatch(r"[A-Za-z0-9_.:\\-]{1,100}",v)}
+    statuses={k:v for k in labels if isinstance(v:=native_field(data,k),str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,100}",v)}
     explicit_failure=(data.get("ok") is False or data.get("last_cycle_ok") is False)
     state="SOURCE_REPORTED_FAILURE" if explicit_failure else "STALE_RECEIPT" if age>hours else "FRESH_RECEIPT"
     return {"schema":1,"status":state,"source_ref":ref if ref!="@default" else branch,
