@@ -110,3 +110,10 @@ def test_early_new_event_window_expires_without_extending_or_rewriting_admission
               observed_utc="2027-03-16T22:00:00Z", source_commit="b"*40, early=True)
     assert not early["observations"]
     assert next(iter(early["candidates"].values()))["source_commit"] == "a"*40
+
+
+def test_event_horizon_efficiency_not_annualized_or_admission():
+    assert abs(f.horizon_efficiency([.02,.04],5)-.006)<1e-12
+    assert f.horizon_efficiency([],5) is None
+    assert f.horizon_efficiency([.01],0) is None
+    assert f.admit({**_evidence(),"net_1x_per_planned_session":-1},.01)==[]
