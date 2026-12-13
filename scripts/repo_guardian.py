@@ -430,6 +430,32 @@ def preserve_artifact(repo, artifact, head):
                 if (root / name).stat().st_size != receipt["bytes"] or sha256(root / name) != receipt["sha256"]:
                     raise ValueError("Existing archive readback mismatch")
             return receipt
+        if receipt_name in names and name not in names:
+            # A previously verified copy disappeared. Reconstruct only from
+            # the still-live original, and only under the immutable receipt.
+            release_download(repo, tag, receipt_name, root)
+            receipt = json.loads((root / receipt_name).read_text())
+            if (receipt.get("repository") != repo or receipt.get("release_tag") != tag
+                    or receipt.get("artifact", {}).get("id") != artifact["id"]
+                    or receipt.get("round_trip_verified") is not True
+                    or receipt.get("bytes") != artifact["size_in_bytes"]
+                    or not re.fullmatch(r"[a-f0-9]{64}", receipt.get("sha256", ""))
+                    or (artifact.get("digest") and artifact["digest"] != "sha256:" + receipt["sha256"])):
+                raise ValueError("Orphan receipt identity mismatch")
+            if not archive_disk_ready(root, receipt["bytes"]):
+                raise OSError("insufficient measured archive repair headroom")
+            original = root / name
+            artifact_download(repo, artifact, original)
+            if original.stat().st_size != receipt["bytes"] or sha256(original) != receipt["sha256"]:
+                raise ValueError("Original differs from orphan receipt")
+            # No clobber and no ambiguous write retry. A later audit will
+            # verify an upload that succeeded despite a transport failure.
+            gh("release", "upload", tag, str(original), "--repo", repo)
+            recovered = root / "verify"
+            recovered.mkdir()
+            release_download(repo, tag, name, recovered)
+            verify_copy(original, recovered / name, "sha256:" + receipt["sha256"])
+            return receipt
         original = root / name
         # Measure actual headroom before streaming two copies for verification.
         if not archive_disk_ready(root, artifact["size_in_bytes"]):
@@ -840,6 +866,17 @@ def scan_branch_trees(repo, previous, report, errors):
     return large
 
 
+def archive_recheck_due(saved, artifact, now):
+    """Never rely on an old success receipt across the final expiry window."""
+    if utc(artifact["expires_at"]) > now + timedelta(days=2):
+        return False
+    try:
+        checked = utc(saved["checked_at"])
+        return not now - timedelta(hours=24) <= checked <= now
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return True
+
+
 def audit(repo, apply=False, archive=True):
     now = datetime.now(timezone.utc)
     start = time.monotonic()
@@ -874,8 +911,15 @@ def audit(repo, apply=False, archive=True):
                 active_ids = {a['id'] for a in active}
                 report['archives'] = [a for a in (previous or {}).get('archives', [])
                                       if a['id'] in active_ids]
-                archived_ids = {a['id'] for a in report['archives']}
+                prior_by_id = {a['id']: a for a in report['archives']}
+                recheck = {a['id'] for a in active if a['id'] in prior_by_id
+                           and archive_recheck_due(prior_by_id[a['id']], a, now)}
+                archived_ids = set(prior_by_id) - recheck
                 candidates, plan = predictive_archive_plan(active, archived_ids, previous, now)
+                candidates.sort(key=lambda a: (utc(a['expires_at']), a['id'] in recheck, a['id']))
+                if apply and archive:
+                    report['archives'] = [a for a in report['archives'] if a['id'] not in recheck]
+                report["archive_recheck_due"] = len(recheck)
                 report['archive_plan'] = plan
                 completed = completed_due = 0
                 if apply and archive:
@@ -891,12 +935,14 @@ def audit(repo, apply=False, archive=True):
                         except Exception as exc:
                             errors.append(f"artifact {artifact['id']}: {type(exc).__name__}; not archived")
                             continue
-                        report["archives"].append({"id": artifact["id"], "tag": receipt["release_tag"]})
+                        report["archives"].append({"id": artifact["id"], "tag": receipt["release_tag"],
+                                                   "checked_at": now.isoformat()})
                         completed += 1
                         if utc(artifact['expires_at']) <= now + timedelta(days=7):
                             completed_due += 1
                 plan.update(applied=bool(apply and archive), completed=completed,
                             early_archived=completed-completed_due, pending_selected=len(candidates)-completed)
+                report["archives"].sort(key=lambda a: a["id"])
                 report["archive_candidates"] = plan['baseline_count']
                 report["archive_pending"] = plan['baseline_count'] - completed_due
                 if apply and archive and report["archive_pending"]:
