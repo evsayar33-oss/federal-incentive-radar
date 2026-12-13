@@ -1,0 +1,18 @@
+name: Native exit discovery regression
+on:
+  push:
+    branches: ['fix/native-exit-discovery-*']
+  pull_request:
+    paths: ['src/radar/native_event_grid.py', 'src/radar/exit_policy_research.py', 'tests/test_exit_policy_research.py', '.github/workflows/native_exit_discovery_ci.yml']
+permissions:
+  contents: read
+jobs:
+  exit-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p test_exit_policy_research.py -v
+      - run: python -m py_compile src/radar/native_event_grid.py src/radar/exit_policy_research.py
