@@ -307,6 +307,34 @@ def download_bars(
             except Exception as exc:
                 retry_rejected[ticker] = type(exc).__name__
                 errors.append("YAHOO_SINGLE_" + type(exc).__name__)
+    # A dated chart response can be incomplete even when the ordinary
+    # per-symbol endpoint has published the final daily candle. Reuse a
+    # bounded number of selected exact-gap slots before spending independent
+    # credits. Both are Yahoo, never independent corroboration.
+    alternate_single_attempted = []
+    alternate_single_recovered = []
+    alternate_single_rejected = {}
+    if retry is not None:
+        for ticker in [t for t in dated_attempted if t not in retry_recovered
+                       and retry_rejected.get(t) in {"MISSING_ASOF_CLOSE","MISSING_ASOF_VOLUME",
+                                                    "EMPTY_RECHECK","Timeout","ConnectTimeout","ReadTimeout",
+                                                    "ConnectionError"}][:min(4,available)]:
+            alternate_single_attempted.append(ticker)
+            try:
+                candidate = _through_session(normalize(retry(ticker, period)), required_asof)
+                quality = ("NO_VALID_BENCHMARK" if benchmark is None and ticker != "SPY"
+                           else _replacement_quality(candidate,bars.get(ticker),
+                                                     None if ticker == "SPY" else benchmark,asof))
+                if quality is not None:
+                    alternate_single_rejected[ticker] = quality
+                    continue
+                bars[ticker] = candidate
+                providers[ticker] = "YAHOO_SINGLE_RECHECK_ADJUSTED"
+                retry_recovered.append(ticker)
+                alternate_single_recovered.append(ticker)
+            except Exception as exc:
+                alternate_single_rejected[ticker] = type(exc).__name__
+                errors.append("YAHOO_ALTERNATE_SINGLE_" + type(exc).__name__)
     pending = [t for t in selected if t not in retry_recovered]
     independent = independent_loader
     if independent is None and os.getenv("TWELVE_DATA_API_KEY", "").strip():
@@ -407,6 +435,9 @@ def download_bars(
         "single_recheck_attempted": single_attempted,
         "dated_recheck_attempted": dated_attempted,
         "dated_recheck_recovered": dated_recovered,
+        "alternate_single_attempted": alternate_single_attempted,
+        "alternate_single_recovered": alternate_single_recovered,
+        "alternate_single_rejected": alternate_single_rejected,
         "single_recheck_recovered": len(retry_recovered),
         "single_recheck_rejected": retry_rejected,
         "independent_provider": "TWELVE_DATA" if independent is not None else "DISABLED_NO_API_KEY",

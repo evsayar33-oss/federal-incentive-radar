@@ -44,3 +44,23 @@ def test_dated_retry_uses_only_existing_slot_and_unbroken_history():
     bars,r=P.download_bars(["SPY","ACME"],**kwargs)
     assert target not in bars["ACME"].index
     assert r["single_recheck_rejected"]["ACME"]=="INCOMPLETE_BENCHMARK_CALENDAR"
+
+
+
+def test_exact_gap_dated_failure_can_recover_with_ordinary_single_chart():
+    spy=_bars()
+    target=spy.index[-1]
+    stale=spy.iloc[:-1]
+    calls=[]
+    def single(t,period):
+        calls.append(t)
+        return spy.copy()
+    bars,r=P.download_bars(["SPY","ACME"],yahoo_loader=lambda ns,p:({"SPY":spy,"ACME":stale},[]),
+        dated_loader=lambda *_:stale,single_loader=single,
+        fallback=lambda t:pd.DataFrame(),independent_loader=lambda *a:pd.DataFrame(),
+        required_asof=target,max_fallback=1,max_independent=0)
+    assert calls==["ACME"]
+    assert r["alternate_single_recovered"]==["ACME"]
+    assert r["independent_recovered"]==0
+    assert target in bars["ACME"].index
+    assert r["providers"]["ACME"]=="YAHOO_SINGLE_RECHECK_ADJUSTED"
