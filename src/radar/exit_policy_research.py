@@ -176,17 +176,11 @@ def peer_hints(source, doc, proof):
                 parent,source_scale=name,1.
                 if (v.get("parent_policy")!=ADAPTIVE[parent][3] or
                         v.get("selection")!="preregistered_causal_volatility_variant"):continue
-            elif name.startswith("peer_"):
-                design=v.get("peer_design",{})
-                parent,source_scale=design.get("parent"),design.get("scale")
-                if (parent not in ADAPTIVE or type(source_scale) not in (int,float) or
-                        source_scale not in PEER_SCALE_TAGS or source_scale==1. or
-                        name!=f"peer_{parent}_{PEER_SCALE_TAGS[source_scale]}" or
-                        v.get("selection")!="peer_inspired_local_retrospective" or
-                        design.get("local_retrospective_only") is not True or
-                        design.get("independent_validation") is not False or
-                        design.get("trade_authorized") is not False):continue
-            else:continue
+            else:
+                # Do not relay retrospective peer descendants as independent seeds.
+                continue
+            if "peer_design" in v:
+                continue
             delta,stress=v.get("mean_delta_vs_fixed"),v.get("mean_net_2x")
             if not all(type(x) in (float,int) and isfinite(x) for x in (delta,stress)):continue
             category="POSITIVE_DESCRIPTIVE" if delta>0 and stress>0 else "NEGATIVE_DESCRIPTIVE" if delta<0 else None
@@ -229,7 +223,7 @@ def peer_designs(hints):
         parent=hint["parent"]
         if parent not in ADAPTIVE:continue
         center=hint.get("source_scale",1.)
-        if type(center) not in (float,int) or center not in PEER_SCALE_TAGS:continue
+        if type(center) not in (float,int) or center!=1. or hint.get("source_policy")!=parent:continue
         lower=[x for x in PEER_SCALES if x[1]<center and x[1]!=1.]
         upper=[x for x in PEER_SCALES if x[1]>center and x[1]!=1.]
         # Finite neighbourhood; do not generate a new identity for every snapshot.
