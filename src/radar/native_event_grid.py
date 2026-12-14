@@ -59,10 +59,25 @@ def qualifies(vals,mode):
     if any(vals.get(k) is None or not isfinite(vals[k]) for k in keys):return None
     return all(vals[k]>(1.0 if k=="zscore" else .005) for k in keys)
 
+def unique_events(events):
+    """First known occurrence of an explicit event identity per issuer/family.
+    Multiple publishers or revisions of the same ID are not new events.
+    Different IDs may still be economically related; no independence claim.
+    """
+    seen=set()
+    for event in sorted(events,key=lambda e:(e["known"],e["event_id"],e["ticker"],e["source"] if "source" in e else "")):
+        eid=event["event_id"]
+        key=(event["family"],event["ticker"],eid)
+        if not isinstance(eid,str) or not eid.strip() or key in seen:continue
+        seen.add(key)
+        yield event
+
+
 def study(events,prices):
     # Precompute each source event exactly once; aggregate, never duplicate raw event rows.
     batches={f:[] for f in FAMILIES}
-    for event in sorted(events,key=lambda e:(e["known"],e["event_id"])):
+    unique=list(unique_events(events))
+    for event in unique:
         if event["family"] not in batches:continue
         features=signal_features(event,prices)
         if features is not None:batches[event["family"]].append((event,features))
@@ -102,7 +117,8 @@ def study(events,prices):
                         "exit_next_close_reference_only":{"cost":COSTS[0],"missing":exit_missing,"by_year":exit_report(exit_book)},
                         "strategy_recovery":{"original_nonpositive_diagnostic_by_year":exit_report(recovery_book),
                                              "outcome_conditioned":True,"untouched_oos":False}})
-    return {"schema":VERSION,"planned":len(RULES),"with_exposure":sum(r["nonoverlap_active"]>0 for r in results),
+    return {"schema":VERSION,"planned":len(RULES),"unique_explicit_event_issuer_keys":len(unique),"input_event_rows":len(events),
+            "cross_id_independence_proven":False,"with_exposure":sum(r["nonoverlap_active"]>0 for r in results),
             "research_only":True,"h083_untouched":True,"paper_approved":False,"live_allowed":False,
             "limitations":"Current-universe event replay, hypothetical close reference, signed benchmark-relative controls; no PIT survival proof.",
             "results":results}
