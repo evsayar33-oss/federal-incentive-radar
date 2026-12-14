@@ -8,6 +8,24 @@ import sys
 import time
 
 
+def process_snapshot(proc_root=Path('/proc')):
+    peak = None
+    for status_path in proc_root.glob('[0-9]*/status'):
+        try:
+            fields = {}
+            for line in status_path.read_text().splitlines():
+                key, value = line.split(':', 1)
+                fields[key] = value.strip()
+            rss = int(fields['VmRSS'].split()[0]) * 1024
+            name = fields.get('Name')
+            pid = int(status_path.parent.name)
+        except (OSError, KeyError, ValueError, IndexError):
+            continue
+        if peak is None or rss > peak['rss_bytes']:
+            peak = {'rss_bytes': rss, 'name': name, 'pid': pid}
+    return peak
+
+
 def snapshot(workspace):
     memory = {}
     for line in Path('/proc/meminfo').read_text().splitlines():
@@ -15,14 +33,21 @@ def snapshot(workspace):
         memory[key] = int(value.split()[0]) * 1024
     disk = shutil.disk_usage(workspace)
     return {'memory_total': memory['MemTotal'], 'memory_available': memory['MemAvailable'],
-            'disk_total': disk.total, 'disk_free': disk.free}
+            'disk_total': disk.total, 'disk_free': disk.free,
+            'sampled_process': process_snapshot()}
 
 
 def accumulate(previous, current):
+    prior_peak = previous.get('max_sampled_process')
+    sample_peak = current.get('sampled_process')
+    peak = prior_peak
+    if sample_peak and (peak is None or sample_peak['rss_bytes'] > peak['rss_bytes']):
+        peak = sample_peak
     return {'samples': previous.get('samples', 0) + 1,
             'memory_total': current['memory_total'], 'disk_total': current['disk_total'],
             'min_memory_available': min(previous.get('min_memory_available', current['memory_available']), current['memory_available']),
-            'min_disk_free': min(previous.get('min_disk_free', current['disk_free']), current['disk_free'])}
+            'min_disk_free': min(previous.get('min_disk_free', current['disk_free']), current['disk_free']),
+            'max_sampled_process': peak}
 
 
 def sample(folder, workspace, duration=21600):
@@ -60,11 +85,11 @@ def main():
     (folder / 'stop').touch()
     result = json.loads((folder / 'usage.json').read_text())
     result = accumulate(result, snapshot(os.getcwd()))
-    result['scope'] = 'runner-wide samples every 10s; not exact process peak RSS'
+    result['scope'] = 'runner-wide RAM/disk samples every 10s; process RSS is the largest sampled /proc VmRSS, not an exact process peak'
     print(json.dumps(result))
     if os.getenv('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
-            stream.write('\n## Runner capacity\n```json\n' + json.dumps(result, indent=2) + '\n```\n')
+            stream.write('\n## Runner capacity\n```json\n' + json.dumps(result, indent=2) + '\n``\n')
     for resource, minimum, total in [('RAM', result['min_memory_available'], result['memory_total']),
                                      ('disk', result['min_disk_free'], result['disk_total'])]:
         if minimum < max(256 * 1024**2, total * 0.05):

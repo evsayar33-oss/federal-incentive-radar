@@ -1,0 +1,24 @@
+name: Resource probe tests
+on:
+  push:
+    paths:
+      - 'scripts/resource_probe.py'
+      - 'scripts/test_resource_probe.py'
+      - '.github/workflows/resource_probe_tests.yml'
+  pull_request:
+    paths:
+      - 'scripts/resource_probe.py'
+      - 'scripts/test_resource_probe.py'
+      - '.github/workflows/resource_probe_tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test resource telemetry
+        run: python3 scripts/test_resource_probe.py
