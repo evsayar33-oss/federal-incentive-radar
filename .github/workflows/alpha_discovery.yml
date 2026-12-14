@@ -96,7 +96,7 @@ jobs:
           if test -f /tmp/radar-grid-state/parent.txt; then
             args+=(--native-grid-state /tmp/radar-grid-state/prior.json --input-commit "$INPUT_SNAPSHOT_SHA")
           fi
-          python -m radar.alpha_discovery \
+          PEER_EXIT_LEARNING=1 python -m radar.alpha_discovery \
             --prices /tmp/radar-alpha-input/prices.parquet \
             --feed /tmp/radar-alpha-input/event_trade_feed.csv \
             --relationships /tmp/radar-alpha-input/economic_relationships.parquet \

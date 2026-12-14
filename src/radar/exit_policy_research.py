@@ -90,6 +90,10 @@ def add(book, cohort, result):
     g=book.setdefault(cohort,{})
     for name,row in result.items():
         cell=g.setdefault(name,[0,0.,0.,0.,0.,0])
+        if "peer_design" in row:
+            if len(cell)==6 and cell[0]==0:cell.append(row["peer_design"])
+            if len(cell)!=7 or cell[6]!=row["peer_design"]:
+                raise ValueError("peer design provenance mixed within cohort")
         cell[0]+=1
         for i,k in enumerate(("net","net_2x","delta","hold"),1):cell[i]+=row[k]
         cell[5]+=int(row["net"]>0)
@@ -100,4 +104,179 @@ def report(book):
                   "win_fraction":v[5]/v[0],
                   **({"parent_policy":ADAPTIVE[p][3],"matched_subset_only":True,
                       "selection":"preregistered_causal_volatility_variant",
-                      "independent_validation":False} if p in ADAPTIVE else {})} for p,v in g.items()} for k,g in book.items()}
+                      "independent_validation":False} if p in ADAPTIVE else {}),
+                  **({"peer_design":v[6],"matched_subset_only":True,
+                      "selection":"peer_inspired_local_retrospective",
+                      "independent_validation":False} if len(v)==7 else {})} for p,v in g.items()} for k,g in book.items()}
+
+
+# Typed, bounded peer-inspired hypotheses. Source outcomes are discovery hints,
+# never local performance, significance, or a recommendation to trade.
+from functools import lru_cache
+import hashlib
+import json
+import os
+import re
+from datetime import datetime, timezone, timedelta
+from urllib.parse import quote, urlsplit
+from urllib.request import Request, urlopen
+
+PEER_SOURCES = (
+    ("tier1_quant_terminal", "state", "challenger_report.json"),
+    ("islem_onerisi_alarmi", "research/ict-firstseen-ohlcv", "observations/ict/session_replay_latest.json"),
+)
+PEER_LIMIT = 12 * 1024 * 1024
+PEER_OWNER = "evsayar33-oss"
+PEER_MIN_PATHS = 3  # design hint only; NOT an alpha or acceptance threshold
+PEER_SCALES = (("050", .5), ("075", .75), ("100", 1.), ("125", 1.25), ("150", 1.5), ("200", 2.))
+PEER_SCALE_TAGS={v:k for k,v in PEER_SCALES}
+
+def peer_stamp(s):
+    t = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    if t.utcoffset() is None: raise ValueError("peer clock missing offset")
+    return t
+
+def peer_read(url, limit):
+    with urlopen(Request(url, headers={"User-Agent":"native-exit-peer-research/1.0"}), timeout=5) as f:
+        loc = urlsplit(f.geturl())
+        if loc.scheme != "https" or loc.hostname not in ("api.github.com","raw.githubusercontent.com"):
+            raise ValueError("unexpected peer redirect")
+        raw=f.read(limit+1)
+    if not raw or len(raw)>limit: raise ValueError("peer size limit")
+    return raw
+
+def peer_groups(source, doc):
+    if source=="tier1_quant_terminal":
+        e=doc.get("exit_replay",{})
+        if doc.get("status")!="RESEARCH_ONLY" or e.get("current_vintage_replay_only") is not True:
+            raise ValueError("peer source scope")
+        yield from e.get("groups",{}).items()
+    elif source=="islem_onerisi_alarmi":
+        if (doc.get("schema")!="ICT.session_observed_fvg_replay.v1" or doc.get("historical_replay") is not True
+                or doc.get("research_only") is not True or doc.get("paper_approved") is not False
+                or doc.get("live_allowed") is not False or doc.get("untouched_oos") is not False):
+            raise ValueError("peer source scope")
+        for asset,v in doc.get("results",{}).items():
+            if not asset.endswith(":EXACT"): continue
+            for h,row in v.get("horizons",{}).items():
+                for side,g in row.get("expanded_exit_policy_replay_only",{}).items():
+                    yield "/".join((asset,h,side)),g
+    else: raise ValueError("unknown source")
+
+def peer_hints(source, doc, proof):
+    rows=[]
+    for group,g in peer_groups(source,doc):
+        fixed=g.get("fixed",{})
+        n=fixed.get("n")
+        if type(n) is not int or n<PEER_MIN_PATHS:continue
+        for name,v in sorted(g.items()):
+            if not isinstance(v,dict) or v.get("n")!=n or v.get("matched_subset_only") is not True or v.get("independent_validation") is not False:
+                continue
+            if name in ADAPTIVE:
+                parent,source_scale=name,1.
+                if (v.get("parent_policy")!=ADAPTIVE[parent][3] or
+                        v.get("selection")!="preregistered_causal_volatility_variant"):continue
+            elif name.startswith("peer_"):
+                design=v.get("peer_design",{})
+                parent,source_scale=design.get("parent"),design.get("scale")
+                if (parent not in ADAPTIVE or type(source_scale) not in (int,float) or
+                        source_scale not in PEER_SCALE_TAGS or source_scale==1. or
+                        name!=f"peer_{parent}_{PEER_SCALE_TAGS[source_scale]}" or
+                        v.get("selection")!="peer_inspired_local_retrospective" or
+                        design.get("local_retrospective_only") is not True or
+                        design.get("independent_validation") is not False or
+                        design.get("trade_authorized") is not False):continue
+            else:continue
+            delta,stress=v.get("mean_delta_vs_fixed"),v.get("mean_net_2x")
+            if not all(type(x) in (float,int) and isfinite(x) for x in (delta,stress)):continue
+            category="POSITIVE_DESCRIPTIVE" if delta>0 and stress>0 else "NEGATIVE_DESCRIPTIVE" if delta<0 else None
+            if category:rows.append((n,group,parent,category,source_scale,name))
+    # At most one parent per sign and per source. No ranking by holdout PnL.
+    hints=[]
+    for category in ("POSITIVE_DESCRIPTIVE","NEGATIVE_DESCRIPTIVE"):
+        selected=sorted((r for r in rows if r[3]==category),key=lambda r:(-r[0],r[4]==1.,r[1],r[2],r[4]))
+        if selected:
+            n,group,parent,_,source_scale,name=selected[0]
+            hints.append({**proof,"cohort":group,"parent":parent,"source_paths":n,
+                          "source_class":category,"source_scale":source_scale,"source_policy":name,"source_independent_validation":False})
+    return hints
+
+def peer_fetch(source, branch, path, now, reader=peer_read):
+    root=f"https://api.github.com/repos/{PEER_OWNER}/{source}"
+    info=json.loads(reader(root+"/commits/"+quote(branch,safe=""),PEER_LIMIT))
+    pin=info["sha"];published=peer_stamp(info["commit"]["committer"]["date"])
+    if not re.fullmatch(r"[a-f0-9]{40}",pin) or not now-timedelta(days=7)<=published<=now:
+        raise ValueError("peer commit clock or identity")
+    meta=json.loads(reader(root+"/contents/"+path+"?ref="+pin,PEER_LIMIT*2))
+    blob=meta["sha"];size=meta["size"]
+    if (meta["path"]!=path or type(size) is not int or not 0<size<=PEER_LIMIT
+            or not re.fullmatch(r"[a-f0-9]{40}",blob)):
+        raise ValueError("peer blob locator")
+    raw=reader(f"https://raw.githubusercontent.com/{PEER_OWNER}/{source}/{pin}/{path}",PEER_LIMIT)
+    if len(raw)!=size or hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()!=blob:
+        raise ValueError("peer blob digest")
+    doc=json.loads(raw)
+    if source=="tier1_quant_terminal" and not now-timedelta(days=7)<=peer_stamp(doc["as_of"])<=now:
+        raise ValueError("peer native clock")
+    return peer_hints(source,doc,{"source_repo":source,"source_ref":branch,"source_path":path,
+           "source_commit":pin,"source_blob":blob,"publication_utc":published.isoformat(),
+           "acquisition_utc":now.isoformat(),"source_scope":"DESCRIPTIVE_MATCHED_REPLAY_ONLY"})
+
+def peer_designs(hints):
+    """Finite formula mutations; source parameters/returns are never executed."""
+    out={}
+    for hint in hints:
+        parent=hint["parent"]
+        if parent not in ADAPTIVE:continue
+        center=hint.get("source_scale",1.)
+        if type(center) not in (float,int) or center not in PEER_SCALE_TAGS:continue
+        lower=[x for x in PEER_SCALES if x[1]<center and x[1]!=1.]
+        upper=[x for x in PEER_SCALES if x[1]>center and x[1]!=1.]
+        # Finite neighbourhood; do not generate a new identity for every snapshot.
+        for tag,scale in lower[-1:]+upper[:1]:
+            key=f"peer_{parent}_{tag}"
+            out.setdefault(key,{"parent":parent,"scale":scale,"hints":[]})["hints"].append(hint)
+    return out
+
+@lru_cache(maxsize=1)
+def load_peer_designs():
+    # The explicit env is set only at native retrospective research steps.
+    if os.getenv("PEER_EXIT_LEARNING")!="1" or os.getenv("GITHUB_EVENT_NAME")=="pull_request":
+        return {}
+    local=os.getenv("GITHUB_REPOSITORY","").split("/")[-1]
+    if not local:return {}
+    now=datetime.now(timezone.utc);hints=[]
+    for source,branch,path in PEER_SOURCES:
+        if source==local:continue
+        try:hints.extend(peer_fetch(source,branch,path,now))
+        except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+            print("PEER_EXIT_SOURCE_UNAVAILABLE",source,type(exc).__name__,flush=True)
+    plan=peer_designs(hints)
+    print("PEER_EXIT_DESIGNS",json.dumps({"source_hints":hints,"variants":sorted(plan),
+          "local_repository":local,"research_only":True,"trade_authorized":False},sort_keys=True),flush=True)
+    return plan
+
+def compare_peer(triggers, fills, cost, *, plan=None):
+    """Local matched-path challenger only; never use for a frozen forward settlement."""
+    result=compare(triggers,fills,cost)
+    if not result:return result
+    plan=load_peer_designs() if plan is None else plan
+    if not plan:return result
+    n=len(triggers);base=fills[-1]-cost;scales=list(adaptive_scales(triggers))
+    for name,p in plan.items():
+        parent=p["parent"];scale=p["scale"]
+        if parent not in ADAPTIVE or type(scale) not in (float,int) or scale not in PEER_SCALE_TAGS or scale==1.:raise ValueError("peer variant not allowlisted")
+        tag=PEER_SCALE_TAGS[scale]
+        if name!=f"peer_{parent}_{tag}":raise ValueError("peer identity")
+        kind,up,down,_=ADAPTIVE[parent];at=n;peak=0.
+        for i,v in enumerate(triggers):
+            peak=max(peak,v);unit=scales[i]*scale
+            hit=(v>=up*unit or v<=-down*unit) if kind=="bracket" else (
+                peak>=up*unit and peak-v>=down*unit) if kind=="trail" else (
+                v>=up*unit) if kind=="target" else v<=-down*unit
+            if hit:at=i+1;break
+        net=fills[at]-cost
+        result[name]={"net":net,"net_2x":net-cost,"delta":net-base,"hold":at,
+                      "peer_design":{"parent":parent,"scale":scale,"hints":p["hints"],
+                        "local_retrospective_only":True,"independent_validation":False,"trade_authorized":False}}
+    return result
