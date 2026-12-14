@@ -195,7 +195,40 @@ def peer_hints(source, doc, proof):
                           "source_class":category,"source_scale":source_scale,"source_policy":name,"source_independent_validation":False})
     return hints
 
+def peer_blob(root, meta, raw_url, reader):
+    """Alternative transport of the SAME commit-pinned blob, not new evidence."""
+    blob,size=meta["sha"],meta["size"]
+    transport="PINNED_RAW"
+    try:
+        raw=reader(raw_url,PEER_LIMIT)
+    except OSError:
+        # Only transport failure permits another route; a digest mismatch
+        # never triggers a fallback or acceptance of unverified bytes.
+        envelope=meta
+        transport="PINNED_CONTENTS_BASE64"
+        if meta.get("encoding")!="base64" or not meta.get("content"):
+            envelope=json.loads(reader(root+"/git/blobs/"+blob,PEER_LIMIT*2))
+            transport="PINNED_GIT_BLOB_BASE64"
+        if (envelope.get("sha")!=blob or envelope.get("size")!=size
+                or envelope.get("encoding")!="base64" or not isinstance(envelope.get("content"),str)):
+            raise ValueError("peer fallback blob locator")
+        import base64
+        raw=base64.b64decode("".join(envelope["content"].split()),validate=True)
+    if len(raw)!=size or hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()!=blob:
+        raise ValueError("peer blob digest")
+    return raw,transport
+
+
+def peer_template_id(parent,scale):
+    """Shared formula-template identity, NOT a local strategy or trial identity."""
+    if parent not in ADAPTIVE or type(scale) not in (int,float) or scale not in PEER_SCALE_TAGS:
+        raise ValueError("peer template not allowlisted")
+    spec=["NATIVE_EXIT_NEIGHBOUR_V1",parent,list(ADAPTIVE[parent]),float(scale)]
+    return hashlib.sha256(json.dumps(spec,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+
 def peer_fetch(source, branch, path, now, reader=peer_read):
+    if (source,branch,path) not in PEER_SOURCES:raise ValueError("unregistered peer source")
     root=f"https://api.github.com/repos/{PEER_OWNER}/{source}"
     info=json.loads(reader(root+"/commits/"+quote(branch,safe=""),PEER_LIMIT))
     pin=info["sha"];published=peer_stamp(info["commit"]["committer"]["date"])
@@ -206,14 +239,14 @@ def peer_fetch(source, branch, path, now, reader=peer_read):
     if (meta["path"]!=path or type(size) is not int or not 0<size<=PEER_LIMIT
             or not re.fullmatch(r"[a-f0-9]{40}",blob)):
         raise ValueError("peer blob locator")
-    raw=reader(f"https://raw.githubusercontent.com/{PEER_OWNER}/{source}/{pin}/{path}",PEER_LIMIT)
-    if len(raw)!=size or hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()!=blob:
-        raise ValueError("peer blob digest")
+    raw,transport=peer_blob(root,meta,f"https://raw.githubusercontent.com/{PEER_OWNER}/{source}/{pin}/{path}",reader)
     doc=json.loads(raw)
     if source=="tier1_quant_terminal" and not now-timedelta(days=7)<=peer_stamp(doc["as_of"])<=now:
         raise ValueError("peer native clock")
     return peer_hints(source,doc,{"source_repo":source,"source_ref":branch,"source_path":path,
-           "source_commit":pin,"source_blob":blob,"publication_utc":published.isoformat(),
+           "source_commit":pin,"source_blob":blob,"source_transport":transport,
+           "source_receipt_id":hashlib.sha256(json.dumps([source,branch,path,blob],separators=(",",":")).encode()).hexdigest(),
+           "publication_utc":published.isoformat(),
            "acquisition_utc":now.isoformat(),"source_scope":"DESCRIPTIVE_MATCHED_REPLAY_ONLY"})
 
 def peer_designs(hints):
@@ -229,7 +262,8 @@ def peer_designs(hints):
         # Finite neighbourhood; do not generate a new identity for every snapshot.
         for tag,scale in lower[-1:]+upper[:1]:
             key=f"peer_{parent}_{tag}"
-            out.setdefault(key,{"parent":parent,"scale":scale,"hints":[]})["hints"].append(hint)
+            template=peer_template_id(parent,scale)
+            out.setdefault(key,{"parent":parent,"scale":scale,"template_id":template,"hints":[]})["hints"].append({**hint,"proposed_template_id":template})
     return out
 
 @lru_cache(maxsize=1)
@@ -262,6 +296,8 @@ def compare_peer(triggers, fills, cost, *, plan=None):
         if parent not in ADAPTIVE or type(scale) not in (float,int) or scale not in PEER_SCALE_TAGS or scale==1.:raise ValueError("peer variant not allowlisted")
         tag=PEER_SCALE_TAGS[scale]
         if name!=f"peer_{parent}_{tag}":raise ValueError("peer identity")
+        template=peer_template_id(parent,scale)
+        if p.get("template_id",template)!=template:raise ValueError("peer template identity mismatch")
         kind,up,down,_=ADAPTIVE[parent];at=n;peak=0.
         for i,v in enumerate(triggers):
             peak=max(peak,v);unit=scales[i]*scale
@@ -271,6 +307,6 @@ def compare_peer(triggers, fills, cost, *, plan=None):
             if hit:at=i+1;break
         net=fills[at]-cost
         result[name]={"net":net,"net_2x":net-cost,"delta":net-base,"hold":at,
-                      "peer_design":{"parent":parent,"scale":scale,"hints":p["hints"],
+                      "peer_design":{"parent":parent,"scale":scale,"template_id":template,"hints":p["hints"],
                         "local_retrospective_only":True,"independent_validation":False,"trade_authorized":False}}
     return result

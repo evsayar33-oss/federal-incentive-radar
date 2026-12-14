@@ -94,3 +94,40 @@ class ExitPolicy(unittest.TestCase):
         self.assertEqual(peer_designs([{"parent":parent,"source_scale":.75,"source_policy":name}]),{})
         row[name]["peer_design"]["trade_authorized"]=True
         self.assertEqual(peer_hints("tier1_quant_terminal",doc,{}),[])
+
+
+class PeerTransportAndTemplateTests(unittest.TestCase):
+    def test_pinned_alternative_transport_and_stable_template(self):
+        import base64,hashlib,json
+        from datetime import datetime,timezone
+        from radar.exit_policy_research import peer_fetch,peer_designs
+        now=datetime(2026,12,14,12,tzinfo=timezone.utc)
+        path="challenger_report.json";pin="a"*40
+        parent="adaptive_bracket_2_1_v1"
+        group={"fixed":{"n":5},parent:{"n":5,"parent_policy":"bracket_2_1",
+            "selection":"preregistered_causal_volatility_variant","matched_subset_only":True,
+            "independent_validation":False,"mean_delta_vs_fixed":.01,"mean_net_2x":.02}}
+        raw=json.dumps({"status":"RESEARCH_ONLY","as_of":now.isoformat(),
+            "exit_replay":{"current_vintage_replay_only":True,"groups":{"A":group}}}).encode()
+        digest=hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()
+        meta={"path":path,"size":len(raw),"sha":digest}
+        envelope={**meta,"encoding":"base64","content":base64.b64encode(raw).decode()}
+        def read(url,limit,mode="raw"):
+            if "/commits/" in url:return json.dumps({"sha":pin,"commit":{"committer":{"date":now.isoformat()}}}).encode()
+            if "/contents/" in url:return json.dumps(envelope if mode=="contents" else meta).encode()
+            if "/git/blobs/" in url:
+                if mode=="tampered":return json.dumps({**envelope,"content":base64.b64encode(raw+b" ").decode()}).encode()
+                return json.dumps(envelope).encode()
+            if mode!="raw":raise OSError("raw transport unavailable")
+            return raw
+        def fetch(mode):
+            return peer_fetch("tier1_quant_terminal","state",path,now,lambda u,l:read(u,l,mode))
+        direct,inline,blob=fetch("raw"),fetch("contents"),fetch("blob")
+        self.assertEqual(len(direct),1)
+        self.assertEqual({direct[0]["source_receipt_id"],inline[0]["source_receipt_id"],blob[0]["source_receipt_id"]}, {direct[0]["source_receipt_id"]})
+        self.assertEqual(blob[0]["source_transport"],"PINNED_GIT_BLOB_BASE64")
+        self.assertEqual(inline[0]["source_transport"],"PINNED_CONTENTS_BASE64")
+        self.assertEqual({k:v["template_id"] for k,v in peer_designs(direct).items()},
+                         {k:v["template_id"] for k,v in peer_designs(blob).items()})
+        with self.assertRaises(ValueError):fetch("tampered")
+
