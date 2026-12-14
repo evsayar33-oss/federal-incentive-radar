@@ -5,7 +5,7 @@ share fabricated timestamps. No use of post-signal price as a feature.
 Historical event replay/current universe: not prospective or accepted alpha.
 """
 from itertools import product
-from .exit_policy_research import compare as compare_exits, add as add_exits, report as exit_report
+from .exit_policy_research import compare_peer as compare_exits, add as add_exits, report as exit_report
 from math import isfinite
 import pandas as pd
 
