@@ -20,6 +20,8 @@ SHARED_WRITERS = (H083_WORKFLOW, RADAR_WORKFLOW, "/actions/workflows/price_recov
 H083_START = time(17)
 RADAR_START = time(17, 45)
 RADAR_RECOVERY_TITLE = "Radar: close-recovery"
+MAX_RECOVERY_DISPATCHES = 2
+RETRY_DELAY_SECONDS = 15 * 60
 
 
 
@@ -71,7 +73,7 @@ def read_receipt(name):
         return {}
 
 
-def recovery_already_dispatched(workflow, day, start, title=None):
+def recovery_already_dispatched(workflow, day, start, title=None, *, now=None):
     start_et = datetime.combine(datetime.fromisoformat(day).date(), start, tzinfo=NY)
     query = urlencode({"branch": "main", "event": "workflow_dispatch", "created": ">=" + start_et.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                        "per_page": 100})
@@ -79,7 +81,23 @@ def recovery_already_dispatched(workflow, day, start, title=None):
     runs = result["workflow_runs"]
     if result["total_count"] > len(runs):
         raise ValueError("Too many workflow runs to prove a unique recovery dispatch")
-    return any(title is None or run.get("display_title") == title for run in runs)
+    matching = [run for run in runs if title is None or run.get("display_title") == title]
+    if not matching:
+        return False
+    if len(matching) >= MAX_RECOVERY_DISPATCHES:
+        return True
+    # A missing receipt alone is not permission to duplicate a successful
+    # or active run. Retry only an explicit failed terminal attempt, after
+    # a cooldown. Unknown run metadata is fail-closed.
+    run = matching[0]
+    if run.get("status") != "completed" or run.get("conclusion") not in ("failure", "timed_out", "cancelled"):
+        return True
+    try:
+        ended = datetime.fromisoformat(run["updated_at"].replace("Z", "+00:00"))
+        current = now or datetime.now(timezone.utc)
+        return (current - ended).total_seconds() < RETRY_DELAY_SECONDS
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return True
 
 
 def shared_writer_active():
@@ -88,7 +106,7 @@ def shared_writer_active():
 
 
 def check(now, clock=lambda: datetime.now(timezone.utc), calendar=_calendar):
-    """Dispatch at most one producer; its completion can kick the other."""
+    """Dispatch at most one producer per check, with bounded failed-attempt retry."""
     h_status, h_day = recovery_status(now, {}, False, calendar)
     r_status, r_day = radar_recovery_status(now, {}, calendar)
     if h_status != "RECOVERY_DUE":
@@ -119,7 +137,7 @@ def check(now, clock=lambda: datetime.now(timezone.utc), calendar=_calendar):
             if actual != "RECOVERY_DUE":
                 print(f"{label} {actual} session={day}")
                 continue
-            if recovery_already_dispatched(workflow, day, start, title):
+            if recovery_already_dispatched(workflow, day, start, title, now=now):
                 print(f"{label} ALREADY_DISPATCHED session={day}")
                 continue
         except (HTTPError, KeyError, TypeError, ValueError, OSError) as exc:
