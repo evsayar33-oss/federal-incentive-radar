@@ -689,13 +689,21 @@ class NativeEvidenceHealthTests(unittest.TestCase):
     def test_verified_blob_identity_and_read_only(self):
         raw=b'{"asof_utc":"2026-12-13T12:00:00+00:00","total_evidence_events":2}'
         import hashlib,base64
-        sha=hashlib.sha1(f"blob {len(raw)}\\0".encode()+raw).hexdigest()
+        sha=hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()
         meta={"size":len(raw),"sha":sha,"encoding":"base64","content":base64.b64encode(raw).decode()}
         with patch.object(guardian,"api",return_value=meta) as read:
             self.assertEqual(guardian.native_read_blob("a/b","state","latest.json"),(raw,sha))
             self.assertEqual(read.call_count,1)
         with patch.object(guardian,"api",return_value={**meta,"sha":"0"*40}):
             with self.assertRaises(ValueError):guardian.native_read_blob("a/b","state","latest.json")
+
+    def test_native_git_blob_uses_real_git_object_identity(self):
+        import base64
+        raw=b"hello\n"
+        pin="ce013625030ba8dba906f756967f9e9ca394464a"
+        meta={"size":6,"sha":pin,"encoding":"base64","content":base64.b64encode(raw).decode()}
+        with patch.object(guardian,"api",return_value=meta):
+            self.assertEqual(guardian.native_read_blob("a/b","main","hello.txt"),(raw,pin))
 
     def test_fresh_not_proof_of_research_effectiveness(self):
         now=datetime(2026,12,13,12,tzinfo=timezone.utc)

@@ -971,7 +971,7 @@ def native_read_blob(repo, ref, path):
     else:
         raw=retry_read(lambda:gh("api",f"repos/{repo}/git/blobs/{pin}",
             "-H","Accept: application/vnd.github.raw+json",binary=True),lambda:None)
-    if len(raw)!=size or hashlib.sha1(f"blob {size}\\0".encode()+raw).hexdigest()!=pin:
+    if len(raw)!=size or hashlib.sha1(f"blob {size}\0".encode()+raw).hexdigest()!=pin:
         raise ValueError("native receipt blob mismatch")
     return raw,pin
 
@@ -979,7 +979,7 @@ def native_read_panel(repo):
     import gzip
     tag="research-state-v1"
     release=api(f"repos/{repo}/releases/tags/{tag}")
-    pattern=re.compile(r"paper-panel-[0-9]{12}-[0-9]{4}-([a-f0-9]{64})\\.json(?:\\.gz)?")
+    pattern=re.compile(r"paper-panel-[0-9]{12}-[0-9]{4}-([a-f0-9]{64})\.json(?:\.gz)?")
     assets=paged(f"repos/{repo}/releases/{release['id']}/assets")
     items=sorted((a for a in assets if a.get("state")=="uploaded" and pattern.fullmatch(a["name"])),key=lambda a:a["name"])
     if not items:raise ValueError("no native panel")
