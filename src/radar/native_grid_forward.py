@@ -59,7 +59,7 @@ def admit(evidence, q):
 def evaluate(events, prices):
     """Evaluate the same fixed grid, nonoverlap and dates; report real 1×/2× holdout evidence."""
     batches = {f: [] for f in grid.FAMILIES}
-    for event in sorted(events, key=lambda e: (e["known"], e["event_id"])):
+    for event in grid.unique_events(events):
         if event["family"] in batches and (result := grid.signal_features(event, prices)) is not None:
             batches[event["family"]].append((event, result))
     rows = []
@@ -206,7 +206,8 @@ def advance(state, evidence, events, prices, *, observed_utc, source_commit, cal
     new_count = 0
     busy = {(x["candidate"], x["ticker"]): pd.Timestamp(x["exit_session"])
             for x in observations.values() if pd.Timestamp(x["exit_session"]) >= future[0]}
-    for event in sorted(events, key=lambda e: (e["known"], e["event_id"], e["ticker"])):
+    already_observed={(x["candidate"],x["ticker"],x["event_id"]) for x in observations.values()}
+    for event in grid.unique_events(events):
         if not event["event_id"] or event["known"] > observed:
             continue
         features = grid.signal_features(event, prices_asof, include_marks=False)
@@ -227,13 +228,15 @@ def advance(state, evidence, events, prices, *, observed_utc, source_commit, cal
                     or grid.qualifies(values.get(n, {}), mode) is not True):
                 continue
             oid = _key(key, event["source"], event["event_id"], event["ticker"])
-            if oid in observations:
+            event_key=(key,event["ticker"],event["event_id"])
+            if oid in observations or event_key in already_observed:
                 continue
             start, end = future[0], future[horizon]
             observations[oid] = {"candidate": key, "event_id": event["event_id"], "ticker": event["ticker"],
                                  "source": event["source"], "source_known_utc": event["known"].isoformat(),
                                  "observed_utc": now, "source_commit": source_commit, "direction": direction,
                                  "entry_session": str(start.date()), "exit_session": str(end.date())}
+            already_observed.add(event_key)
             busy[key, event["ticker"]] = end
             new_count += 1
     return state
