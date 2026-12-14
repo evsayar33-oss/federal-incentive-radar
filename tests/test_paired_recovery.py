@@ -24,7 +24,7 @@ def watchdog(monkeypatch):
     receipts = {"last_run.json": close_receipt(), "h083_forward_status.json": {}}
     monkeypatch.setattr(r, "read_receipt", receipts.__getitem__)
     monkeypatch.setattr(r, "shared_writer_active", lambda: False)
-    monkeypatch.setattr(r, "recovery_already_dispatched", lambda *a: False)
+    monkeypatch.setattr(r, "recovery_already_dispatched", lambda *a, **kw: False)
     calls = Mock(return_value=204)
     monkeypatch.setattr(r, "api", calls)
     return receipts, calls
@@ -72,7 +72,7 @@ def test_attempt_guard_does_not_count_other_manual_radar_modes(monkeypatch):
 def test_failed_h083_dispatch_history_does_not_starve_radar(watchdog, monkeypatch):
     receipts, calls = watchdog
     monkeypatch.setattr(r, "recovery_already_dispatched",
-                        lambda workflow, *args: workflow == r.H083_WORKFLOW)
+                        lambda workflow, *args, **kw: workflow == r.H083_WORKFLOW)
     r.check(AFTER_CLOSE, clock=lambda: AFTER_CLOSE)
     calls.assert_called_once_with(r.RADAR_WORKFLOW + "/dispatches",
                                   {"ref": "main", "inputs": {"mode": "close-recovery"}})
@@ -101,3 +101,20 @@ def test_all_shared_producers_participate_in_activity_guard(monkeypatch):
     assert any("radar.yml" in path for path in queried)
     assert "/actions/workflows/weekly.yml" in r.SHARED_WRITERS
     assert "/actions/workflows/history.yml" in r.SHARED_WRITERS
+
+
+def test_failed_dispatch_gets_one_bounded_same_session_retry(monkeypatch):
+    prior = {"status":"completed","conclusion":"failure","updated_at":"2026-12-10T23:00:00Z"}
+    runs = [prior]
+    monkeypatch.setattr(r,"api",lambda path: {"total_count":len(runs),"workflow_runs":runs})
+    args = (r.H083_WORKFLOW,DAY,r.H083_START)
+    assert r.recovery_already_dispatched(*args,now=AFTER_CLOSE.replace(minute=10))
+    assert not r.recovery_already_dispatched(*args,now=AFTER_CLOSE)
+    runs.append({**prior,"updated_at":"2026-12-10T23:15:00Z"})
+    assert r.recovery_already_dispatched(*args,now=AFTER_CLOSE.replace(hour=23,minute=50))
+    runs[:] = [{**prior,"conclusion":"success"}]
+    assert r.recovery_already_dispatched(*args,now=AFTER_CLOSE)
+    runs[:] = [{"status":"in_progress"}]
+    assert r.recovery_already_dispatched(*args,now=AFTER_CLOSE)
+    runs[:] = [{"status":"completed","conclusion":"failure"}]
+    assert r.recovery_already_dispatched(*args,now=AFTER_CLOSE)

@@ -693,7 +693,14 @@ if __name__=="__main__":
                 datetime.now(timezone.utc),"FAILED",type(exc).__name__)
         except Exception:
             LOG.exception("H083 failed attempt audit also failed")
+        detail=str(exc)
+        reason=("UNVERIFIED_SECONDARY_FILL_SOURCE" if detail.startswith("H083_UNVERIFIED_SECONDARY_FILL_SOURCE:")
+                else "STALE_CANDIDATE_SNAPSHOT" if detail.startswith("Stale H083 candidate snapshot")
+                else "MISSING_COMPLETED_BENCHMARK" if detail.startswith("SPY completed OHLCV unavailable")
+                else "EVENT_FEED_MISSING" if isinstance(exc,FileNotFoundError) and detail.startswith("No event feed")
+                else "UNCLASSIFIED_FORWARD_FAILURE")
         store.save_json("h083_forward_status",{
+            "failure_reason":reason,
             "ok":False,"information_only":True,"broker_ordering":False,
             "last_attempt_utc":datetime.now(timezone.utc).isoformat(),
             "error_type":type(exc).__name__,"error":"İleri izleme veri/akış hatası; yeni karar yok."
