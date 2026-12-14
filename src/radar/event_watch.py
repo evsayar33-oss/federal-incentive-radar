@@ -132,14 +132,20 @@ def download_daily_bars(tickers: list[str], period: str = "3y", *,
     previous = state.get("independent_recovered", [])
     if not isinstance(previous, list):
         previous = []
+    attempted = state.get("independent_attempted", [])
+    if not isinstance(attempted,list):
+        attempted = []
+    attempted = {t for t in attempted if isinstance(t,str) and t in tickers}
     bars, report = download_bars(tickers, period, required_asof=asof,
         recovery_round=round_number, previous_independent_recovered=tuple(t for t in previous if isinstance(t,str)),
+        previous_independent_attempted=tuple(sorted(attempted)),
         max_independent=MAX_INDEPENDENT_SYMBOLS)
     LAST_PRICE_REPORT = report
     if date:
         store.save_json("h083_price_recovery_state", {"session": date,
             "round": (round_number+1)%10001,
-            "independent_recovered": report["independent_recovered_symbols"]})
+            "independent_recovered": report["independent_recovered_symbols"],
+            "independent_attempted": sorted(attempted | set(report.get("independent_attempted_symbols",[])))})
     return bars
 
 

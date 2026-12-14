@@ -177,6 +177,7 @@ def download_bars(
     required_asof: pd.Timestamp | None = None,
     recovery_round: int = 0,
     previous_independent_recovered: tuple[str, ...] = (),
+    previous_independent_attempted: tuple[str, ...] = (),
 ) -> tuple[dict[str, pd.DataFrame], dict]:
     """Return price frames and a truthful, bounded provider coverage audit."""
     names = list(dict.fromkeys(str(t).strip().upper() for t in tickers if VALID.fullmatch(str(t).strip().upper())))
@@ -263,6 +264,14 @@ def download_bars(
         shift = (int(asof.toordinal()) + recovery_round * max(1, available-len(priority_missing)-len(known_recovered))) % len(rotating)
     rotated = _prioritize_exact_gap(rotating[shift:] + rotating[:shift], exact_gap_targets)
     ordered = list(dict.fromkeys(benchmark_first + known_recovered + priority_missing + rotated))
+    attempted_before = set(previous_independent_attempted) & set(names) if required_asof is not None else set()
+    if attempted_before:
+        # Same-session retry debt: retain known recoveries and the benchmark,
+        # then reach symbols not yet independently attempted. Never exclude
+        # a symbol, lower coverage, or reuse an earlier price as a new mark.
+        protected = list(dict.fromkeys(benchmark_first + known_recovered))
+        rest = [t for t in ordered if t not in protected]
+        ordered = protected + [t for t in rest if t not in attempted_before] + [t for t in rest if t in attempted_before]
     # The original impairment lists include previous targets for audit.
     impaired = list(impairment_reasons)
     selected = ordered[:available]
@@ -368,6 +377,10 @@ def download_bars(
     # rejected five names forever. Reserve capacity for new targets.
     proven = [t for t in pending if t in previous and t != "SPY"][:max(0, independent_limit-1-int("SPY" in pending))]
     independent_order = list(dict.fromkeys((["SPY"] if "SPY" in pending else []) + proven + independent_order))
+    if attempted_before:
+        protected = list(dict.fromkeys((["SPY"] if "SPY" in pending else []) + proven))
+        rest = [t for t in independent_order if t not in protected]
+        independent_order = protected + [t for t in rest if t not in attempted_before] + [t for t in rest if t in attempted_before]
     independent_attempted = independent_order[:independent_limit] if independent is not None else []
     independent_recovered = []
     independent_rejected = {}
@@ -442,6 +455,8 @@ def download_bars(
         "single_recheck_rejected": retry_rejected,
         "independent_provider": "TWELVE_DATA" if independent is not None else "DISABLED_NO_API_KEY",
         "independent_attempted": len(independent_attempted),
+        "independent_attempted_symbols": independent_attempted,
+        "independent_previously_attempted_symbols": sorted(attempted_before),
         "independent_recovered": len(independent_recovered),
         "independent_recovered_symbols": independent_recovered,
         "total_recovered": (len(retry_recovered) + len(independent_recovered)

@@ -279,3 +279,23 @@ def test_exact_gap_gets_one_bounded_slot_before_sparse_history():
     assert bars["ZZ"].index[-1] == spy.index[-1]
     assert audit["providers"]["ZZ"] == "TWELVE_DATA_INDEPENDENT_ADJUSTMENT_CHECKED"
     assert spy.index[-80] not in bars["AA"].index
+
+
+def test_same_session_failed_independent_targets_do_not_starve_untried_symbols():
+    spy=_bars()
+    names=["SPY","AAA","BBB","CCC","DDD"]
+    stale=spy.iloc[:-1]
+    calls=[]
+    def attempt(previous=()):
+        return P.download_bars(names,yahoo_loader=lambda *_:({"SPY":spy,**{t:stale for t in names[1:]}},[]),
+            single_loader=lambda *_:stale, independent_loader=lambda t,_:(calls.append(t) or pd.DataFrame()),
+            fallback=lambda _:pd.DataFrame(),max_independent=2,max_fallback=2,
+            required_asof=spy.index[-1],previous_independent_attempted=previous)
+    _,first=attempt()
+    tried=tuple(first["independent_attempted_symbols"])
+    _,second=attempt(tried)
+    assert len(tried)==len(second["independent_attempted_symbols"])==2
+    assert set(tried).isdisjoint(second["independent_attempted_symbols"])
+    assert second["independent_recovered"]==0
+    assert second["requested"]==len(names)
+    assert len(calls)==4
