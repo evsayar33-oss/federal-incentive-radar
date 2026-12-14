@@ -757,5 +757,30 @@ class PreventiveCapacityTests(unittest.TestCase):
         result=guardian.preventive_capacity_plan({"forecasts":{"repository_bytes":{"basis":"INSUFFICIENT_HISTORY"}}})
         self.assertFalse(result["items"])
 
+class ByteAwareArchivePlanTests(unittest.TestCase):
+    def test_large_files_trigger_earlier_preservation_without_count_pressure(self):
+        now=datetime(2026,12,14,tzinfo=timezone.utc)
+        rows=[{"id":i,"expired":False,"expires_at":(now+timedelta(days=10)).isoformat(),
+               "size_in_bytes":400*guardian.MIB} for i in range(2)]
+        previous={"observed_at":(now-timedelta(days=1)).isoformat(),"archive_plan":{
+            "applied":True,"completed":20,"pending_selected":1,
+            "completed_bytes":32*guardian.MIB,"pending_selected_bytes":100*guardian.MIB}}
+        selected,plan=guardian.predictive_archive_plan(rows,set(),previous,now)
+        self.assertEqual(len(selected),2)
+        self.assertEqual(plan["projected_shortfall_before_action"],0)
+        self.assertGreater(plan["projected_byte_shortfall_before_action"],0)
+        self.assertEqual(plan["byte_service_basis"],"OBSERVED_BACKLOG_SERVICE")
+        self.assertEqual(plan["selected_bytes"],800*guardian.MIB)
+        self.assertEqual(guardian.predictive_archive_plan(rows,{0,1},previous,now)[0],[])
+
+    def test_unknown_byte_size_does_not_invent_zero_service(self):
+        now=datetime(2026,12,14,tzinfo=timezone.utc)
+        rows=[{"id":1,"expired":False,"expires_at":(now+timedelta(days=1)).isoformat()}]
+        selected,plan=guardian.predictive_archive_plan(rows,set(),None,now)
+        self.assertEqual(len(selected),1)
+        self.assertIsNone(plan["selected_bytes"])
+        self.assertEqual(plan["byte_service_basis"],"UNKNOWN_SIZE")
+
+
 if __name__ == '__main__':
     unittest.main()

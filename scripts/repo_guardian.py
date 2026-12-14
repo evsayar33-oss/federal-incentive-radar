@@ -159,6 +159,17 @@ def predictive_archive_plan(artifacts, archived_ids, previous, now):
     rows = sorted((a for a in artifacts if not a.get('expired') and a['id'] not in archived_ids
                    and utc(a['expires_at']) <= now + timedelta(days=14)),
                   key=lambda a: (utc(a['expires_at']), a['id']))
+    # Count alone cannot represent large files competing for the same worker.
+    # An initial 512 MiB/pass is a planning assumption, not a quota or promise.
+    # Missing sizes are unknown, never silently zero. Prior service is usable
+    # only when there was real outstanding byte demand.
+    byte_known = all(type(x.get("size_in_bytes")) is int and x["size_in_bytes"] >= 0 for x in rows)
+    byte_rate, byte_basis = 512*MIB, "BASELINE_ASSUMPTION"
+    if (old.get("applied") is True and type(old.get("pending_selected_bytes")) is int
+            and old["pending_selected_bytes"] > 0 and type(old.get("completed_bytes")) is int
+            and old["completed_bytes"] >= 0):
+        byte_rate, byte_basis = min(byte_rate, old["completed_bytes"]), "OBSERVED_BACKLOG_SERVICE"
+    byte_total = byte_deficit = byte_required = 0
     horizon, required, deficit, baseline = 7.0, 0, 0, 0
     for count, item in enumerate(rows, 1):
         days = (utc(item['expires_at']) - now).total_seconds() / 86400
@@ -167,12 +178,31 @@ def predictive_archive_plan(artifacts, archived_ids, previous, now):
         # Include today's bounded pass; reserve two days for scheduling/restore risk.
         slots = 1 + int(max(0.0, days - 2.0) // cadence)
         shortfall = max(0, count - slots * rate)
+        if byte_known:
+            byte_total += item["size_in_bytes"]
+            byte_shortfall = max(0, byte_total - slots*byte_rate)
+            if byte_shortfall:
+                horizon = max(horizon, days)
+                byte_deficit = max(byte_deficit, byte_shortfall)
+                byte_required = max(byte_required, byte_total-max(0,slots-1)*byte_rate)
         if shortfall:
             horizon = max(horizon, days)
             deficit = max(deficit, shortfall)
             required = max(required, count - max(0, slots - 1) * rate)
     selected = [a for a in rows if utc(a['expires_at']) <= now + timedelta(days=horizon)]
+    if byte_known and byte_required:
+        prefix = 0
+        for i, item in enumerate(selected,1):
+            prefix += item["size_in_bytes"]
+            if prefix >= byte_required:
+                required = max(required,i)
+                break
     return selected, {'lookahead_days': round(horizon, 3), 'baseline_count': baseline,
+                      'byte_service_basis': byte_basis if byte_known else "UNKNOWN_SIZE",
+                      'assumed_service_bytes_per_run': byte_rate if byte_known else None,
+                      'projected_byte_shortfall_before_action': byte_deficit if byte_known else None,
+                      'required_today_bytes': byte_required if byte_known else None,
+                      'selected_bytes': sum(x["size_in_bytes"] for x in selected) if byte_known else None,
                       'early_selected': len(selected) - baseline, 'selected_count': len(selected),
                       'assumed_service_per_run': rate, 'observed_cadence_days': round(cadence, 3),
                       'service_basis': basis, 'projected_shortfall_before_action': deficit,
@@ -1104,7 +1134,7 @@ def audit(repo, apply=False, archive=True):
                 archived_ids = {a['id'] for a in report['archives']}
                 candidates, plan = predictive_archive_plan(active, archived_ids, previous, now)
                 report['archive_plan'] = plan
-                completed = completed_due = 0
+                completed = completed_due = completed_bytes = 0
                 if apply and archive:
                     limit = max(archive_batch_limit(candidates, now), min(60, plan['required_today']))
                     for attempts, artifact in enumerate(candidates):
@@ -1120,9 +1150,12 @@ def audit(repo, apply=False, archive=True):
                             continue
                         report["archives"].append({"id": artifact["id"], "tag": receipt["release_tag"]})
                         completed += 1
+                        completed_bytes += artifact['size_in_bytes']
                         if utc(artifact['expires_at']) <= now + timedelta(days=7):
                             completed_due += 1
                 plan.update(applied=bool(apply and archive), completed=completed,
+                            completed_bytes=completed_bytes,
+                            pending_selected_bytes=plan['selected_bytes']-completed_bytes if plan['selected_bytes'] is not None else None,
                             early_archived=completed-completed_due, pending_selected=len(candidates)-completed)
                 report["archive_candidates"] = plan['baseline_count']
                 report["archive_pending"] = plan['baseline_count'] - completed_due
