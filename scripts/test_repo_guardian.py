@@ -686,6 +686,29 @@ class ArchiveFairRetryTests(unittest.TestCase):
 
 
 class NativeEvidenceHealthTests(unittest.TestCase):
+    def test_receipt_revisions_and_clock_regression_are_not_new_evidence(self):
+        now=datetime(2026,12,14,12,tzinfo=timezone.utc)
+        data={"asof_utc":now.isoformat(),"status":"RESEARCH_ONLY_NO_NEW_OFFICIAL_LAB_APPROVAL","total_evidence_events":100}
+        def read(d,p):
+            return patch.object(guardian,"native_read_blob",return_value=(json.dumps(d).encode(),p))
+        with read(data,"a"*40):
+            first=guardian.native_evidence_health("owner/quant_superlab","main",None,now,guardian.time.monotonic())
+        self.assertFalse(first["new_independent_evidence_proven"])
+        with read(dict(data,total_evidence_events=110),"b"*40):
+            revised=guardian.native_evidence_health("owner/quant_superlab","main",{"native_evidence_health":first},now,guardian.time.monotonic())
+        self.assertEqual(revised["publication_progress"],"SAME_CLOCK_REVISED_RECEIPT")
+        self.assertNotEqual(first["receipt_identity"],revised["receipt_identity"])
+        self.assertFalse(revised["cross_repo_trial_count_verified"])
+        with read(dict(data,asof_utc=(now-timedelta(hours=1)).isoformat()),"c"*40):
+            regressed=guardian.native_evidence_health("owner/quant_superlab","main",{"native_evidence_health":revised},now,guardian.time.monotonic())
+        self.assertEqual(regressed["status"],"RECEIPT_CLOCK_REGRESSION")
+        self.assertEqual(regressed["last_verified"],revised["last_verified"])
+        self.assertEqual(regressed["counter_deltas"],{})
+        with read(dict(data,total_evidence_events=110),"b"*40):
+            again=guardian.native_evidence_health("owner/quant_superlab","main",{"native_evidence_health":regressed},now,guardian.time.monotonic())
+        self.assertEqual(again["publication_progress"],"UNCHANGED_RECEIPT")
+        self.assertEqual(again["receipt_identity"],revised["receipt_identity"])
+
     def test_verified_blob_identity_and_read_only(self):
         raw=b'{"asof_utc":"2026-12-13T12:00:00+00:00","total_evidence_events":2}'
         import hashlib,base64
