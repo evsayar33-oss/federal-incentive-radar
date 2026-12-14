@@ -1086,14 +1086,43 @@ def native_evidence_health(repo, branch, previous, now, start):
     progress="FIRST_VERIFIED_RECEIPT"
     if isinstance(last,dict):
         progress="UNCHANGED_RECEIPT" if last.get("receipt_pin")==row["receipt_pin"] else "NEW_RECEIPT"
+    # A content identity is a receipt identity, never an experiment count.
+    scope=[repo,row["source_ref"],row["source_path"]]
+    row["receipt_identity"]=hashlib.sha256(json.dumps([*scope,row["receipt_pin"]],separators=(",",":")).encode()).hexdigest()
+    prior_scope=(last.get("source_scope") if isinstance(last,dict) else None)
+    if prior_scope is None and isinstance(last,dict) and old.get("source_ref") and old.get("source_path"):
+        prior_scope=[repo,old["source_ref"],old["source_path"]]
+    same_scope=isinstance(last,dict) and prior_scope==scope
+    prior_clock=None
+    if same_scope:
+        try:prior_clock=utc(last["observed_at"])
+        except (KeyError,ValueError,TypeError):pass
+    row["new_independent_evidence_proven"]=False
+    row["cross_repo_trial_count_verified"]=False
+    row["receipt_scope"]=scope
+    if prior_clock is not None and utc(row["observed_at"])<prior_clock:
+        row["publication_progress"]="OLDER_RECEIPT_CLOCK"
+        if row["status"]!="SOURCE_REPORTED_FAILURE":
+            row["status"]="RECEIPT_CLOCK_REGRESSION"
+        row["counter_deltas"]={}
+        row["last_verified"]=last
+        row["unverified_streak"]=0
+        return row
+    if prior_clock is not None and utc(row["observed_at"])==prior_clock and last.get("receipt_pin")!=row["receipt_pin"]:
+        progress="SAME_CLOCK_REVISED_RECEIPT"
+    elif isinstance(last,dict) and prior_scope is not None and not same_scope:
+        progress="CHANGED_RECEIPT_SCOPE"
     row["publication_progress"]=progress
-    before=last.get("source_counts",{}) if isinstance(last,dict) else {}
+    before=last.get("source_counts",{}) if same_scope else {}
     row["counter_deltas"]={k:v-before[k] for k,v in row["source_counts"].items()
                            if type(before.get(k)) is int}
     # A reset, archival compaction or no new market session is not an error.
     # These are descriptive differences, never a proof of profitability.
     row["unverified_streak"]=0
-    row["last_verified"]={k:row[k] for k in ("receipt_pin","observed_at","status","source_counts")}
+    row["last_verified"]={k:row[k] for k in ("receipt_pin","observed_at","status","source_counts","receipt_identity")}
+    row["last_verified"]["source_scope"]=scope
+    row["decreased_counters"]=sorted(k for k,v in row["counter_deltas"].items() if v<0)
+    row["counter_deltas_are_independent_trials"]=False
     return row
 
 
@@ -1240,7 +1269,7 @@ def audit(repo, apply=False, archive=True):
     native=native_evidence_health(repo,branch,previous,now,start)
     if native is not None:
         report["native_evidence_health"]=native
-        if native["status"] in ("SOURCE_REPORTED_FAILURE","STALE_RECEIPT") or native.get("unverified_streak",0)>=2:
+        if native["status"] in ("SOURCE_REPORTED_FAILURE","STALE_RECEIPT","RECEIPT_CLOCK_REGRESSION") or native.get("unverified_streak",0)>=2:
             alerts.append("Native research receipt: "+native["status"])
     report["capacity_history"] = capacity_forecast(metrics, limits, previous, now)
     alerts.extend(threshold_alerts(metrics, limits, previous, now))
