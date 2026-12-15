@@ -1,0 +1,11 @@
+{
+  "kind": "MISSING_RECEIPT_WAKE",
+  "observed_at": "2026-12-15T23:43:16.944Z",
+  "expected_session": "2026-12-15",
+  "last_verified_session": "2026-12-14",
+  "producer_status": {
+    "h083": "FAILED_STALE_CANDIDATE_SNAPSHOT_NO_ACTIVE_RUN",
+    "radar": "EXACT_CLOSE_RECEIPT_VERIFIED"
+  },
+  "reason": "Current-session H083 receipt missing after an explicit failed attempt. Radar close for December 15 is already published; existing watchdog must recheck queue and receipts."
+}
