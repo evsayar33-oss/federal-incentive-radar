@@ -72,7 +72,9 @@ def recover(now: datetime):
         ordered.insert(0, benchmark)
         if len(wanted & set(before["ticker"])) / len(wanted) >= min_coverage:
             ordered = [benchmark]
-    fetched = valid_session_rows(prices.fetch(ordered, period="5d"), day) if ordered else before.iloc[:0]
+    # A symbol with only older prices still needs the exact-session fallback.
+    options = {"required_close": (benchmark, date)} if benchmark in missing else {}
+    fetched = valid_session_rows(prices.fetch(ordered, period="5d", **options), day) if ordered else before.iloc[:0]
     fetched = fetched[fetched["ticker"].isin(missing)]
     # No stale dates and no overwriting already recorded observations.
     if not fetched.empty:

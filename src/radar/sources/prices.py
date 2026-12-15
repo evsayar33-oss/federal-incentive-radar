@@ -121,9 +121,8 @@ def _yfinance(tickers: list[str], period: str) -> pd.DataFrame:
 
     if not frames:
         return pd.DataFrame(columns=["date", "ticker", "close"])
-    return pd.concat(frames, ignore_index=True).drop_duplicates(
-        ["date", "ticker"], keep="last"
-    ).reset_index(drop=True)
+    # Let the caller inspect raw required-session conflicts before deduplication.
+    return pd.concat(frames, ignore_index=True)
 
 
 def _stooq(ticker: str) -> pd.DataFrame:
@@ -142,12 +141,17 @@ def _stooq(ticker: str) -> pd.DataFrame:
     return pd.DataFrame({"date": frame["Date"], "ticker": ticker, "close": frame["Close"]})
 
 
+def _required_mask(frame: pd.DataFrame, requirement: tuple[str, str]) -> pd.Series:
+    ticker, session = requirement
+    dates = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+    return (frame["ticker"].map(_normalize_ticker) == ticker) & (dates == session)
+
+
 def _required_rows(frame: pd.DataFrame, requirement: tuple[str, str]) -> pd.DataFrame:
     ticker, session = requirement
     if frame.empty or not {"ticker", "date", "close"}.issubset(frame.columns):
         return frame.iloc[:0]
-    dates = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
-    rows = frame.loc[(frame["ticker"].map(_normalize_ticker) == ticker) & (dates == session)]
+    rows = frame.loc[_required_mask(frame, (ticker, session))]
     closes = pd.to_numeric(rows["close"], errors="coerce")
     if closes.nunique() != 1 or not ((closes > 0) & (closes < float("inf"))).all():
         return rows.iloc[:0]
@@ -168,6 +172,12 @@ def fetch(tickers: list[str], period: str = "3y", *,
         if frame.empty:
             missing = set(tickers)
         else:
+            # Preserve the old deduplication behavior for all other rows.
+            if required_close is None:
+                frame = frame.drop_duplicates(["date", "ticker"], keep="last").copy()
+            else:
+                required = _required_mask(frame, required_close)
+                frame = frame.loc[required | ~frame.duplicated(["date", "ticker"], keep="last")].copy()
             frame["ticker"] = frame["ticker"].map(_normalize_ticker)
             missing = set(tickers) - set(frame["ticker"].dropna())
     except Exception as exc:
@@ -229,6 +239,10 @@ def fetch(tickers: list[str], period: str = "3y", *,
         frame["ticker"] = frame["ticker"].map(_normalize_ticker)
         frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
         frame["close"] = pd.to_numeric(frame["close"], errors="coerce")
+        if required_close is not None and _required_rows(frame, required_close).empty:
+            # Never turn conflicting/invalid exact quotes into a verified close
+            # by dropping missing values or picking the last duplicate.
+            frame = frame.loc[~_required_mask(frame, required_close)]
         frame = frame.dropna(subset=["ticker", "date", "close"])
         frame = frame.drop_duplicates(["date", "ticker"], keep="last").reset_index(drop=True)
 
