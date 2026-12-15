@@ -132,15 +132,21 @@ class GuardianTests(unittest.TestCase):
 
     def test_resource_samples_are_constant_size_and_keep_minima(self):
         value = {'memory_total':100, 'memory_available':60, 'disk_total':1000, 'disk_free':900}
-        previous = probe.accumulate({}, value)
-        value.update(memory_available=20, disk_free=500)
-        previous = probe.accumulate(previous, value)
-        value.update(memory_available=90, disk_free=950)
+        peak = {'rss_bytes':30, 'name':'worker', 'pid':1}
+        smaller = {'rss_bytes':10, 'name':'smaller', 'pid':2}
+        initial = probe.accumulate({}, value)
+        self.assertIsNone(initial['max_sampled_process'])
+        value.update(memory_available=20, disk_free=500, sampled_process=peak)
+        previous = probe.accumulate(initial, value)
+        value.update(memory_available=90, disk_free=950, sampled_process=smaller)
         result = probe.accumulate(previous, value)
-        self.assertEqual(result['min_memory_available'], 20)
-        self.assertEqual(result['min_disk_free'], 500)
-        self.assertEqual(result['samples'], 3)
-        self.assertEqual(len(result), 5)
+        self.assertEqual(result, {
+            'samples':3, 'memory_total':100, 'disk_total':1000,
+            'min_memory_available':20, 'min_disk_free':500,
+            'max_sampled_process':peak,
+        })
+        value.pop('sampled_process')
+        self.assertEqual(probe.accumulate(result, value), {**result, 'samples':4})
 
     def test_api_error_is_not_empty_capacity(self):
         with patch.object(guardian, 'api', side_effect=subprocess.CalledProcessError(1, 'gh')):
