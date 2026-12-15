@@ -10,8 +10,8 @@
     "evidence_url": "https://github.com/evsayar33-oss/federal-incentive-radar/actions/runs/49444595991",
     "repair_attempts": 2
   },
-  "delivery": "SENDING",
-  "message_id": null,
+  "delivery": "SENT",
+  "message_id": 65,
   "recorded_at_utc": "2026-12-15T02:11:15.078816+00:00",
-  "chatgpt_fallback": true
+  "chatgpt_fallback": false
 }
