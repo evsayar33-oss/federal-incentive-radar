@@ -1,0 +1,21 @@
+name: Guardian pre-merge
+
+on:
+  pull_request:
+  push:
+    branches: ['fix/guardian-merge-gate-*']
+
+permissions:
+  contents: read
+
+jobs:
+  guardian-premerge:
+    name: Guardian pre-merge gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_repo_guardian.py
+      - run: python3 scripts/test_critical_incidents.py
