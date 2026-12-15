@@ -1,16 +1,6 @@
 {
-  "last_run_id": "49444595991",
-  "failures": 2,
-  "open_incident": {
-    "schema": "ops-critical.v1",
-    "repository": "evsayar33-oss/federal-incentive-radar",
-    "incident_id": "f8c37706ef985516bb61e90f",
-    "state": "OPEN",
-    "reason": "GUARDIAN_FAILED",
-    "component": "repository_guardian",
-    "observed_at_utc": "2026-12-15T02:11:15.078816+00:00",
-    "evidence_url": "https://github.com/evsayar33-oss/federal-incentive-radar/actions/runs/49444595991",
-    "repair_attempts": 2
-  },
-  "last_run_number": 89
+  "last_run_id": "49496908646",
+  "failures": 0,
+  "open_incident": null,
+  "last_run_number": 92
 }
