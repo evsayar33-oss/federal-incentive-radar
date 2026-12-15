@@ -177,3 +177,32 @@ def test_benchmark_with_only_old_yahoo_data_gets_exact_session_fallback(monkeypa
     assert calls == [("chart", "SPY"), ("stooq", "SPY")]
     assert run.close_price_receipt(fetched, date.fromisoformat(session))["ok"]
     assert fetched.loc[fetched.date == session, "close"].tolist() == [703.5]
+
+
+def test_exact_benchmark_conflict_is_not_hidden_by_primary_dedup(monkeypatch):
+    from radar.sources import fallbacks, prices
+
+    day = "2026-12-10"
+    monkeypatch.setattr(prices, "_download_batch", lambda *a: _close_rows(
+        ("SPY", "2026-12-09", 701), ("SPY", day, 702),
+        ("SPY", day, 703), ("AAA", day, 301)))
+    monkeypatch.setattr(fallbacks, "yahoo_chart", lambda *a: _close_rows(("SPY", day, 703)))
+    fetched = prices.fetch(["SPY", "AAA"], period="5d", required_close=("SPY", day))
+    assert not run.close_price_receipt(fetched, date.fromisoformat(day))["ok"]
+    assert fetched.loc[fetched.date == day, "ticker"].tolist() == ["AAA"]
+
+
+def test_stale_benchmark_429_does_not_expand_fallback_traffic(monkeypatch):
+    from radar.sources import fallbacks, prices
+
+    day = "2026-12-10"
+    monkeypatch.setattr(prices, "_download_batch", lambda *a: _close_rows(("SPY", "2026-12-09", 701)))
+    calls = []
+    def limit(ticker, period):
+        calls.append(("chart", ticker))
+        raise RuntimeError("HTTP 429")
+    monkeypatch.setattr(fallbacks, "yahoo_chart", limit)
+    monkeypatch.setattr(prices, "_stooq", lambda ticker: calls.append(("stooq", ticker)))
+    fetched = prices.fetch(["SPY", "AAA"], period="5d", required_close=("SPY", day))
+    assert calls == [("chart", "SPY")]
+    assert not run.close_price_receipt(fetched, date.fromisoformat(day))["ok"]
