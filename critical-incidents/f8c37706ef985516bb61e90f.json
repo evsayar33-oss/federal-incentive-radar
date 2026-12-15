@@ -3,15 +3,15 @@
     "schema": "ops-critical.v1",
     "repository": "evsayar33-oss/federal-incentive-radar",
     "incident_id": "f8c37706ef985516bb61e90f",
-    "state": "OPEN",
+    "state": "RESOLVED",
     "reason": "GUARDIAN_FAILED",
     "component": "repository_guardian",
-    "observed_at_utc": "2026-12-15T02:11:15.078816+00:00",
+    "observed_at_utc": "2026-12-15T08:24:22.655827+00:00",
     "evidence_url": "https://github.com/evsayar33-oss/federal-incentive-radar/actions/runs/49444595991",
     "repair_attempts": 2
   },
   "delivery": "SENT",
   "message_id": 65,
-  "recorded_at_utc": "2026-12-15T02:11:15.078816+00:00",
+  "recorded_at_utc": "2026-12-15T08:24:22.655827+00:00",
   "chatgpt_fallback": false
 }
