@@ -205,3 +205,32 @@ def test_independent_numeric_errors_are_safe_and_distinct():
     )
     assert audit["independent_rejected"] == {"AAA": "HTTP_403", "BBB": "API_429"}
     assert "secret" not in str(audit)
+
+
+@pytest.mark.parametrize("transport", ["http", "api"])
+def test_rate_limit_stops_independent_batch_without_consuming_untried_debt(transport):
+    import requests
+    spy = _bars()
+    called = []
+    def independent(ticker, period):
+        called.append(ticker)
+        if transport == "api":
+            raise TD.TwelveDataResponseError(429)
+        response = requests.Response()
+        response.status_code = 429
+        raise requests.HTTPError("not safe to serialize", response=response)
+    _, audit = P.download_bars(
+        ["SPY", "AAA", "BBB", "CCC"],
+        yahoo_loader=lambda *_: ({"SPY": spy}, []),
+        independent_loader=independent,
+        fallback=lambda _: pd.DataFrame(),
+        max_independent=2,
+    )
+    assert called == ["AAA"]
+    assert audit["independent_attempted_symbols"] == ["AAA"]
+    assert audit["independent_attempted"] == 1
+    assert audit["independent_rate_limited"] is True
+    assert audit["independent_deferred_due_to_rate_limit"] == ["BBB"]
+    assert audit["independent_unreached_due_to_budget"] == 1
+    assert audit["independent_recovered"] == 0
+    assert audit["independent_rejected"] == {"AAA": transport.upper() + "_429"}

@@ -381,10 +381,13 @@ def download_bars(
         protected = list(dict.fromkeys((["SPY"] if "SPY" in pending else []) + proven))
         rest = [t for t in independent_order if t not in protected]
         independent_order = protected + [t for t in rest if t not in attempted_before] + [t for t in rest if t in attempted_before]
-    independent_attempted = independent_order[:independent_limit] if independent is not None else []
+    independent_planned = independent_order[:independent_limit] if independent is not None else []
+    independent_attempted = []
     independent_recovered = []
     independent_rejected = {}
-    for ticker in independent_attempted:
+    independent_rate_limited = False
+    for ticker in independent_planned:
+        independent_attempted.append(ticker)
         try:
             candidate = normalize(independent(ticker, period))
             candidate = _through_session(candidate, required_asof)
@@ -414,6 +417,11 @@ def download_bars(
                           else type(exc).__name__)
             independent_rejected[ticker] = reason
             errors.append("TWELVE_DATA_" + reason)
+            # A quota response applies to the provider, not to an issuer.
+            # Do not spend remaining credits or mark unrequested names tried.
+            if reason in {"HTTP_429", "API_429"}:
+                independent_rate_limited = True
+                break
     attempted = [t for t in pending if t not in independent_recovered]
     secondary = fallback or stooq_bars
     recovered_impaired = []
@@ -465,7 +473,9 @@ def download_bars(
         "recovery_round": recovery_round,
         "independent_rejected": independent_rejected,
         "independent_budget": MAX_INDEPENDENT_SYMBOLS,
-        "independent_unreached_due_to_budget": max(0, len(pending) - len(independent_attempted)) if independent is not None else 0,
+        "independent_unreached_due_to_budget": max(0, len(pending) - len(independent_planned)) if independent is not None else 0,
+        "independent_rate_limited": independent_rate_limited,
+        "independent_deferred_due_to_rate_limit": independent_planned[len(independent_attempted):],
         "unreached_due_to_budget": len(ordered) - len(selected),
         "recovery_rotation": shift,
         "exact_gap_priority_targets": sorted(exact_gap_targets),
