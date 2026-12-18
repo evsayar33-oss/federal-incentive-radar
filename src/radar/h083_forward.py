@@ -523,7 +523,7 @@ def _notify(new: pd.DataFrame, gates: pd.DataFrame, plans: pd.DataFrame, now:dat
             break
 
 
-def run(now_utc: datetime | None = None) -> dict:
+def run(now_utc: datetime | None = None, *, _admission: dict | None = None) -> dict:
     """At most once after today's *official* NYSE close, not by calendar guesswork."""
     now=now_utc or datetime.now(timezone.utc)
     today,schedule,index=_calendar(now)
@@ -533,6 +533,8 @@ def run(now_utc: datetime | None = None) -> dict:
         decision_audit.record_forward_attempt(now, "SKIPPED", why, str(today.date()))
         print("[H083] skip: "+why)
         return {"skipped":why, "counts_as_forward_month":False}
+    if _admission is not None:
+        _admission["session"]=str(today.date())
     feed_path=store_dir()/"event_trade_feed.csv"
     if not feed_path.exists():
         raise FileNotFoundError("No event feed, cannot perform forward H083 decisions")
@@ -673,9 +675,10 @@ def run(now_utc: datetime | None = None) -> dict:
     return report
 
 
-if __name__=="__main__":
+def _main():
+    admission={}
     try:
-        result = run()
+        result = run(_admission=admission)
         if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and result.get("skipped") in (
             "OUTSIDE_17_ET_AFTERCLOSE_SLOT", "WAIT_FOR_FINAL_OHLCV", "WRONG_DST_CRON_SLOT",
         ):
@@ -687,10 +690,11 @@ if __name__=="__main__":
                 handle.write(f"session={result['last_complete_nyse_session']}\n")
     except Exception as exc:
         LOG.exception("H083 after-close job failed; no trade status promoted")
+        failed_at=datetime.now(timezone.utc)
         try:
             from . import decision_audit
             decision_audit.record_forward_attempt(
-                datetime.now(timezone.utc),"FAILED",type(exc).__name__)
+                failed_at,"FAILED",type(exc).__name__,session=admission.get("session",""))
         except Exception:
             LOG.exception("H083 failed attempt audit also failed")
         detail=str(exc)
@@ -702,7 +706,11 @@ if __name__=="__main__":
         store.save_json("h083_forward_status",{
             "failure_reason":reason,
             "ok":False,"information_only":True,"broker_ordering":False,
-            "last_attempt_utc":datetime.now(timezone.utc).isoformat(),
+            "last_attempt_utc":failed_at.isoformat(),
             "error_type":type(exc).__name__,"error":"İleri izleme veri/akış hatası; yeni karar yok."
         })
         raise
+
+
+if __name__=="__main__":
+    _main()
