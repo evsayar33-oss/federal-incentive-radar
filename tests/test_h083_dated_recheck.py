@@ -64,3 +64,33 @@ def test_exact_gap_dated_failure_can_recover_with_ordinary_single_chart():
     assert r["independent_recovered"]==0
     assert target in bars["ACME"].index
     assert r["providers"]["ACME"]=="YAHOO_SINGLE_RECHECK_ADJUSTED"
+
+
+def test_stale_spy_uses_exact_primary_before_independent():
+    spy=_bars()
+    target=spy.index[-1]
+    stale=spy.iloc[:-1]
+    calls=[]
+    def dated(t,session):
+        calls.append((t,session))
+        return spy.copy()
+    bars,r=P.download_bars(["SPY"],yahoo_loader=lambda *_:({"SPY":stale},[]),
+        dated_loader=dated,single_loader=lambda *_:stale,
+        fallback=lambda _:pd.DataFrame(),independent_loader=lambda *_:spy,
+        required_asof=target,max_fallback=1,max_independent=1)
+    assert calls==[("SPY",target)]
+    assert r["providers"]["SPY"]=="YAHOO_DATED_RECHECK_ADJUSTED"
+    assert r["independent_attempted"]==0
+    assert target in bars["SPY"].index
+
+
+def test_stale_spy_invalid_dated_response_keeps_secondary_provenance():
+    spy=_bars()
+    target=spy.index[-1]
+    stale=spy.iloc[:-1]
+    bars,r=P.download_bars(["SPY"],yahoo_loader=lambda *_:({"SPY":stale},[]),
+        dated_loader=lambda *_:stale,single_loader=lambda *_:stale,
+        fallback=lambda _:pd.DataFrame(),independent_loader=lambda *_:spy,
+        required_asof=target,max_fallback=1,max_independent=1)
+    assert r["providers"]["SPY"]=="TWELVE_DATA_INDEPENDENT_ADJUSTMENT_CHECKED"
+    assert r["dated_recheck_recovered"]==[]
