@@ -1,17 +1,19 @@
 {
   "repository": "evsayar33-oss/federal-incentive-radar",
-  "observed_at": "2026-12-17T13:27:33.288492+00:00",
+  "observed_at": "2026-12-18T13:00:40.296141+00:00",
   "metrics": {
-    "repository_bytes": 140005376,
+    "repository_bytes": 140095488,
     "cache_bytes": 183271330,
-    "artifact_bytes": 1309815,
-    "artifact_count": 57,
+    "artifact_bytes": 1317378,
+    "artifact_count": 58,
     "release_count": 23,
     "release_asset_bytes": 408180088,
     "recovery_store_largest_tree_bytes": 0,
     "recovery_store_max_file_bytes": 0
   },
-  "alerts": [],
+  "alerts": [
+    "Native research receipt: SOURCE_REPORTED_FAILURE"
+  ],
   "errors": [],
   "repaired": [],
   "archives": [
@@ -60,27 +62,27 @@
   },
   "archive_plan": {
     "lookahead_days": 7.0,
-    "baseline_count": 1,
+    "baseline_count": 0,
     "byte_service_basis": "BASELINE_ASSUMPTION",
     "assumed_service_bytes_per_run": 536870912,
     "projected_byte_shortfall_before_action": 0,
     "required_today_bytes": 0,
-    "selected_bytes": 2646,
+    "selected_bytes": 0,
     "early_selected": 0,
-    "selected_count": 1,
+    "selected_count": 0,
     "assumed_service_per_run": 20,
     "observed_cadence_days": 1.0,
     "service_basis": "BASELINE_ASSUMPTION",
     "projected_shortfall_before_action": 0,
     "required_today": 0,
     "applied": true,
-    "completed": 1,
-    "completed_bytes": 2646,
+    "completed": 0,
+    "completed_bytes": 0,
     "pending_selected_bytes": 0,
     "early_archived": 0,
     "pending_selected": 0
   },
-  "archive_candidates": 1,
+  "archive_candidates": 0,
   "archive_pending": 0,
   "workflow_repair_receipts": [],
   "workflow_states": {
@@ -207,7 +209,7 @@
         },
         "sha256": "15d643ad31a2ff8d483a50cf0ea1bf3f98f9da5f363cb43b16af81757dd7deaf"
       },
-      "dab181317f64350dbca9c83b741bb33f8991414e": {
+      "3e5c628e1c2e683ad02be98b9d5592f59733f99d": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -215,7 +217,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "415529e1fa7af1080ec12eed0740d1700362dce21373b8749776c585d74a1262"
+        "sha256": "4e2b9189a0929c2048c9581a6db0706e9d68e60f292e2e01ca77a74f0c2a615d"
       },
       "acc3d9c6044a3c16afe42fcaecd6bcb704a48833": {
         "rows": [],
@@ -747,6 +749,16 @@
         },
         "sha256": "b4b499c329952067854ee5aded391ae3fcae426aec1bc448593090f4a576cbef"
       },
+      "4df835f7fecb6a3e555224c6c807b81b4ddcb1be": {
+        "rows": [],
+        "recovery": {
+          "bytes": 0,
+          "files": 0,
+          "max_file_bytes": 0,
+          "compressed_bytes": 0
+        },
+        "sha256": "78ee9a4154914b91cdff09e6c22db86f93b0933f515f45533177f81643d0cf23"
+      },
       "4922e52b34dfeb7d51748ff17fedda0ec034101d": {
         "rows": [],
         "recovery": {
@@ -877,6 +889,16 @@
         },
         "sha256": "13d1d9d0f8d2780fb28fac44bc4405bda52abe7440e6b975c5905a2aba55cbba"
       },
+      "59076490f0e6e33b3efa1e2b2d4faad4033662c5": {
+        "rows": [],
+        "recovery": {
+          "bytes": 0,
+          "files": 0,
+          "max_file_bytes": 0,
+          "compressed_bytes": 0
+        },
+        "sha256": "0a414d6f3c15231197a3f3ce556175c28574650968f7e2a0d68e0d96c9e26b12"
+      },
       "13d6a318534d81a2f691c0baeca21969c6f0dcf7": {
         "rows": [],
         "recovery": {
@@ -977,7 +999,7 @@
         },
         "sha256": "4c6441937535c3bc1945546636d871fc7ae528ab474b24798dcbe507158ac928"
       },
-      "4fd861b9540021748206a0b42610829cd023d2ba": {
+      "b517447bdeb2a3a75a68b7b2e68af019799fe131": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -985,7 +1007,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "c4502af2babc7d0ccb710f16a7e775a878ad081b28b4ae88fd54d5ae059dd3bf"
+        "sha256": "16e8ae45543a0e49009fbcf7917b7ead6ac21eed453f2321fcc2e37e8b0f9535"
       },
       "4e6b5f165e8d0ce32b5138c8b72c645435b4a5fe": {
         "rows": [],
@@ -1037,7 +1059,7 @@
         },
         "sha256": "310be1c12b320f5642fcfb4f5b537cd38754208dd394a71cb47ccc2ca30a487e"
       },
-      "bf8b2245803df2cc27eae54cda7e5cb46ec60cb4": {
+      "18e0674520f52747dc4f8309399012d4b37737e4": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -1045,9 +1067,9 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "89b9d000540ba6cce04109e627c38b26afe0062e6301a4e43ae1ff78960fa334"
+        "sha256": "0c1d54c40f61468ef1226677c08daaa0b5b94c8b15bbbea7cf08aea120cdfd69"
       },
-      "df875ca374b524d0b022af202c958445fdcecb09": {
+      "5af319bc9b3ff6166064c7be4c8a2fb206873aac": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -1055,7 +1077,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "a0803c8dd45b52e38d14857e97403683ef3d4563a90dcb9435a00a23d0e58e19"
+        "sha256": "9783fb43581366a1df5371a1ee9f533b74bba9ba00bec3ad7f9899833acb67e1"
       },
       "a499d2441ff20fc2f96de903a1d49eeb4c155cd0": {
         "rows": [],
@@ -1087,7 +1109,7 @@
         },
         "sha256": "bd33a8a1175614ea776f491cccbbd69845d08d6de241f766f49fbd7596fa61e4"
       },
-      "c385dbd3585f3c605b00827fa05bccec986da5e2": {
+      "5b7e51ef123045a71c06a9d295c4e1f77176a295": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -1095,7 +1117,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "4f07cb8c70a9af31aa5dca36ca4a5e5c2c165cfac6c47589c2c772844a5a4493"
+        "sha256": "d2911d4a54fd2a37d0a7011a2f6944e8dea9fa978e61a0db3f62337741ab05d5"
       },
       "d861b7f13c47e5f47745b0eb3a2f2a07df0c287e": {
         "rows": [],
@@ -1137,7 +1159,7 @@
         },
         "sha256": "baf54c3eaa825f5c5488c8107a57d08c9d32c48e8973acc8a732389c626a5d7b"
       },
-      "4e34af2fb41805f1da639c256ee3c9bfdbb2474d": {
+      "29ee8e4481d5fca5e1c55989cd00cdee5d66ee6b": {
         "rows": [],
         "recovery": {
           "bytes": 0,
@@ -1145,7 +1167,7 @@
           "max_file_bytes": 0,
           "compressed_bytes": 0
         },
-        "sha256": "b2b1ebfed09257de9ff312e0d7e3ae7b9bd0ba80b5351c56b200fea3ff12fe0d"
+        "sha256": "343337d8965a88b8771f73f2a86b8a8eb5f10ad18e91f205e0a20947072ce3b7"
       },
       "1ad18f4ae0ca61120f602904bdafacfdd1361b93": {
         "rows": [],
@@ -1190,10 +1212,10 @@
     }
   },
   "branch_tree_scan": {
-    "fetched": 4,
-    "reused": 101,
+    "fetched": 8,
+    "reused": 99,
     "incomplete": 0,
-    "cached_heads": 105
+    "cached_heads": 107
   },
   "recovery_tree_capacity": {
     "status": "MEASURED",
@@ -1207,25 +1229,19 @@
   "large_file_warning_bytes": 52428800,
   "native_evidence_health": {
     "schema": 1,
-    "status": "FRESH_RECEIPT",
+    "status": "SOURCE_REPORTED_FAILURE",
     "source_ref": "data",
     "source_path": "h083_forward_status.json",
-    "receipt_pin": "9cf819047fd134dfa4e9894a100845b9359cfc59",
-    "observed_at": "2026-12-17T02:30:12.362884+00:00",
-    "age_hours": 10.96,
+    "receipt_pin": "68ec78b131d19a5d8d4166e2305867b51ebbdd11",
+    "observed_at": "2026-12-18T01:31:39.619556+00:00",
+    "age_hours": 11.48,
     "freshness_budget_hours": 96,
-    "source_counts": {
-      "watch_candidates": 9,
-      "forward_months_closed": 0,
-      "cohorts_frozen_this_run": 0
-    },
-    "source_labels": {
-      "last_complete_nyse_session": "2026-12-16"
-    },
-    "source_failure": false,
+    "source_counts": {},
+    "source_labels": {},
+    "source_failure": true,
     "research_effectiveness_verified": false,
     "trade_authorized": false,
-    "receipt_identity": "b47ec676c5670efa02a11808c15b92223ccf3f8187eee74be3add4c2a96536e6",
+    "receipt_identity": "d6c001d76f7280741c1ecec78d3c9ade67b34f745294c141eebfde619717c097",
     "new_independent_evidence_proven": false,
     "cross_repo_trial_count_verified": false,
     "receipt_scope": [
@@ -1237,15 +1253,11 @@
     "counter_deltas": {},
     "unverified_streak": 0,
     "last_verified": {
-      "receipt_pin": "9cf819047fd134dfa4e9894a100845b9359cfc59",
-      "observed_at": "2026-12-17T02:30:12.362884+00:00",
-      "status": "FRESH_RECEIPT",
-      "source_counts": {
-        "watch_candidates": 9,
-        "forward_months_closed": 0,
-        "cohorts_frozen_this_run": 0
-      },
-      "receipt_identity": "b47ec676c5670efa02a11808c15b92223ccf3f8187eee74be3add4c2a96536e6",
+      "receipt_pin": "68ec78b131d19a5d8d4166e2305867b51ebbdd11",
+      "observed_at": "2026-12-18T01:31:39.619556+00:00",
+      "status": "SOURCE_REPORTED_FAILURE",
+      "source_counts": {},
+      "receipt_identity": "d6c001d76f7280741c1ecec78d3c9ade67b34f745294c141eebfde619717c097",
       "source_scope": [
         "evsayar33-oss/federal-incentive-radar",
         "data",
@@ -1329,49 +1341,60 @@
           "recovery_store_largest_tree_bytes": 0,
           "recovery_store_max_file_bytes": 0
         }
+      },
+      {
+        "observed_at": "2026-12-18T13:00:40.296141+00:00",
+        "metrics": {
+          "repository_bytes": 140095488,
+          "cache_bytes": 183271330,
+          "artifact_bytes": 1317378,
+          "release_asset_bytes": 408180088,
+          "recovery_store_largest_tree_bytes": 0,
+          "recovery_store_max_file_bytes": 0
+        }
       }
     ],
     "forecasts": {
       "artifact_bytes": {
-        "samples": 7,
-        "intervals": 6,
-        "current_bytes": 1309815,
+        "samples": 8,
+        "intervals": 7,
+        "current_bytes": 1317378,
         "warning_budget_bytes": 419430400,
         "basis": "MEASURED_DAILY_SCENARIOS",
-        "median_growth_bytes_per_day": 211959,
+        "median_growth_bytes_per_day": 157441,
         "stress_growth_bytes_per_day": 500170,
         "projected_bytes": {
           "7": {
-            "baseline": 2793528,
-            "stress": 4811005
+            "baseline": 2419464,
+            "stress": 4818568
           },
           "30": {
-            "baseline": 7668583,
-            "stress": 16314913
+            "baseline": 6040603,
+            "stress": 16322476
           },
           "90": {
-            "baseline": 20386119,
-            "stress": 46325110
+            "baseline": 15487052,
+            "stress": 46332673
           },
           "365": {
-            "baseline": 78674827,
-            "stress": 183871846
+            "baseline": 58783276,
+            "stress": 183879409
           },
           "1095": {
-            "baseline": 233404850,
-            "stress": 548995909
+            "baseline": 173715073,
+            "stress": 549003472
           },
           "1825": {
-            "baseline": 388134873,
-            "stress": 914119972
+            "baseline": 288646870,
+            "stress": 914127535
           }
         },
-        "days_to_warning_budget": 1972.65,
-        "stress_days_to_warning_budget": 835.96
+        "days_to_warning_budget": 2655.68,
+        "stress_days_to_warning_budget": 835.94
       },
       "cache_bytes": {
-        "samples": 7,
-        "intervals": 6,
+        "samples": 8,
+        "intervals": 7,
         "current_bytes": 183271330,
         "warning_budget_bytes": 8589934592,
         "basis": "MEASURED_DAILY_SCENARIOS",
@@ -1407,8 +1430,8 @@
         "stress_days_to_warning_budget": null
       },
       "recovery_store_largest_tree_bytes": {
-        "samples": 5,
-        "intervals": 4,
+        "samples": 6,
+        "intervals": 5,
         "current_bytes": 0,
         "warning_budget_bytes": 67108864,
         "basis": "MEASURED_DAILY_SCENARIOS",
@@ -1444,8 +1467,8 @@
         "stress_days_to_warning_budget": null
       },
       "recovery_store_max_file_bytes": {
-        "samples": 5,
-        "intervals": 4,
+        "samples": 6,
+        "intervals": 5,
         "current_bytes": 0,
         "warning_budget_bytes": 16777216,
         "basis": "MEASURED_DAILY_SCENARIOS",
@@ -1481,75 +1504,75 @@
         "stress_days_to_warning_budget": null
       },
       "release_asset_bytes": {
-        "samples": 5,
-        "intervals": 4,
+        "samples": 6,
+        "intervals": 5,
         "current_bytes": 408180088,
         "warning_budget_bytes": null,
         "basis": "MEASURED_DAILY_SCENARIOS",
-        "median_growth_bytes_per_day": 4627,
+        "median_growth_bytes_per_day": 3776,
         "stress_growth_bytes_per_day": 8545,
         "projected_bytes": {
           "7": {
-            "baseline": 408212475,
+            "baseline": 408206520,
             "stress": 408239904
           },
           "30": {
-            "baseline": 408318890,
+            "baseline": 408293367,
             "stress": 408436443
           },
           "90": {
-            "baseline": 408596493,
+            "baseline": 408519924,
             "stress": 408949152
           },
           "365": {
-            "baseline": 409868841,
+            "baseline": 409558311,
             "stress": 411299069
           },
           "1095": {
-            "baseline": 413246346,
+            "baseline": 412314757,
             "stress": 417537031
           },
           "1825": {
-            "baseline": 416623852,
+            "baseline": 415071203,
             "stress": 423774993
           }
         }
       },
       "repository_bytes": {
-        "samples": 7,
-        "intervals": 6,
-        "current_bytes": 140005376,
+        "samples": 8,
+        "intervals": 7,
+        "current_bytes": 140095488,
         "warning_budget_bytes": 734003200,
         "basis": "MEASURED_DAILY_SCENARIOS",
-        "median_growth_bytes_per_day": 2138527,
+        "median_growth_bytes_per_day": 335375,
         "stress_growth_bytes_per_day": 14661581,
         "projected_bytes": {
           "7": {
-            "baseline": 154975064,
-            "stress": 242636446
+            "baseline": 142443110,
+            "stress": 242726558
           },
           "30": {
-            "baseline": 204161182,
-            "stress": 579852821
+            "baseline": 150156727,
+            "stress": 579942933
           },
           "90": {
-            "baseline": 332472794,
-            "stress": 1459547710
+            "baseline": 170279204,
+            "stress": 1459637822
           },
           "365": {
-            "baseline": 920567681,
-            "stress": 5491482621
+            "baseline": 262507225,
+            "stress": 5491572733
           },
           "1095": {
-            "baseline": 2481692291,
-            "stress": 16194437111
+            "baseline": 507330698,
+            "stress": 16194527223
           },
           "1825": {
-            "baseline": 4042816901,
-            "stress": 26897391601
+            "baseline": 752154172,
+            "stress": 26897481713
           }
         },
-        "days_to_warning_budget": 277.76,
+        "days_to_warning_budget": 1770.88,
         "stress_days_to_warning_budget": 40.51
       }
     }
@@ -1568,6 +1591,6 @@
     "account_quota_verified": false,
     "items": {}
   },
-  "default_branch_commit_age_days": 1,
-  "status": "ok"
+  "default_branch_commit_age_days": 0,
+  "status": "attention"
 }
