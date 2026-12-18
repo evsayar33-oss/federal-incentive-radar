@@ -284,6 +284,10 @@ def download_bars(
     dated = dated_loader
     if dated is None and yahoo_loader is None and single_loader is None and required_asof is not None and period=="3y":
         from .yahoo_dated import fetch as dated
+    # Give the benchmark the same exact-session chart path as equities.
+    # Without exact SPY, a secondary can aid WATCH but cannot settle forward fills.
+    if required_asof is not None and benchmark is None:
+        exact_gap_targets.add("SPY")
     retry_recovered = []
     retry_rejected = {}
     dated_attempted = []
@@ -327,7 +331,8 @@ def download_bars(
         for ticker in [t for t in dated_attempted if t not in retry_recovered
                        and retry_rejected.get(t) in {"MISSING_ASOF_CLOSE","MISSING_ASOF_VOLUME",
                                                     "EMPTY_RECHECK","Timeout","ConnectTimeout","ReadTimeout",
-                                                    "ConnectionError"}][:min(4,available)]:
+                                                    "ConnectionError",
+                                                    "INSUFFICIENT_BENCHMARK_HISTORY"}][:min(4,available)]:
             alternate_single_attempted.append(ticker)
             try:
                 candidate = _through_session(normalize(retry(ticker, period)), required_asof)

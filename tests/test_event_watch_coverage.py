@@ -55,3 +55,20 @@ def test_recovery_state_rotates_only_for_same_completed_session(tmp_path,monkeyp
     assert [x["recovery_round"] for x in calls]==[0,1,0]
     assert calls[1]["previous_independent_recovered"]==("ACME",)
     assert calls[2]["previous_independent_recovered"]==()
+
+
+def test_same_session_retry_retains_proven_ticker_hints_not_prices(monkeypatch):
+    from radar import event_watch as W, price_resilience as P
+    import pandas as pd
+    state={}
+    calls=[]
+    answers=iter(["ACME","SPY","OTHER","OTHER"])
+    monkeypatch.setattr(W.store,"load_json",lambda _:state.copy())
+    monkeypatch.setattr(W.store,"save_json",lambda _,obj:(state.clear(),state.update(obj)))
+    def fake(tickers,period,**kwargs):
+        calls.append(kwargs)
+        return {},{"independent_recovered_symbols":[next(answers)]}
+    monkeypatch.setattr(P,"download_bars",fake)
+    for d in ("2026-12-17","2026-12-17","2026-12-17","2026-12-18"):
+        assert W.download_daily_bars(["SPY","ACME","OTHER"],asof=pd.Timestamp(d)) == {}
+    assert [x["previous_independent_recovered"] for x in calls]==[(),("ACME",),("ACME",),()]
