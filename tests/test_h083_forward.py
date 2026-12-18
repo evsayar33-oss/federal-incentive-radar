@@ -423,3 +423,26 @@ def test_telegram_multipart_retries_only_unsent_part(monkeypatch):
     F._notify(cohort,gate,plans,NOW)
     assert len(old)==2
     assert len(calls)==3
+
+
+@pytest.mark.parametrize("admitted", [False, True])
+def test_failure_attempt_keeps_only_admitted_session(monkeypatch, admitted):
+    from radar import decision_audit
+    attempted=[]
+    saved=[]
+    def fail(*args):
+        raise RuntimeError("H083_UNVERIFIED_SECONDARY_FILL_SOURCE: SPY")
+    monkeypatch.setattr(F, "_calendar", (lambda now: (pd.Timestamp("2026-11-30"), None, None)) if admitted else fail)
+    monkeypatch.setattr(F, "_active_session", lambda *args: (True, ""))
+    monkeypatch.setattr(F, "store_dir", fail)
+    monkeypatch.setattr(decision_audit, "record_forward_attempt",
+                        lambda at, state, reason, session="": attempted.append((at,state,reason,session)))
+    monkeypatch.setattr(F.store, "save_json", lambda name, data: saved.append((name,data)))
+    with pytest.raises(RuntimeError, match="H083_UNVERIFIED_SECONDARY_FILL_SOURCE"):
+        F._main()
+    at,state,reason,session=attempted[0]
+    assert (state,reason,session)==("FAILED","RuntimeError","2026-11-30" if admitted else "")
+    name,data=saved[0]
+    assert (name,data["failure_reason"],data["last_attempt_utc"])==(
+        "h083_forward_status","UNVERIFIED_SECONDARY_FILL_SOURCE",at.isoformat())
+    assert data["ok"] is False and data["broker_ordering"] is False
