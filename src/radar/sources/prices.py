@@ -158,6 +158,18 @@ def _required_rows(frame: pd.DataFrame, requirement: tuple[str, str]) -> pd.Data
     return rows
 
 
+def _dated_required_close(ticker: str, session: str) -> pd.DataFrame:
+    """Get only one verified USD daily adjusted close from the dated route."""
+    from ..yahoo_dated import fetch as dated_chart
+    day = pd.Timestamp(session)
+    bars = dated_chart(ticker, day)
+    if bars.empty or "Close" not in bars or list(bars.index).count(day) != 1:
+        return pd.DataFrame(columns=["date", "ticker", "close"])
+    return _required_rows(pd.DataFrame(
+        {"date": [session], "ticker": [ticker], "close": [bars.loc[day, "Close"]]}),
+        (ticker, session))
+
+
 def fetch(tickers: list[str], period: str = "3y", *,
           required_close: tuple[str, str] | None = None) -> pd.DataFrame:
     """Fetch prices with bounded provider traffic; missing prices are non-fatal."""
@@ -222,6 +234,18 @@ def fetch(tickers: list[str], period: str = "3y", *,
                     "Yahoo Chart hız sınırına ulaştı; kalan yedek fiyat istekleri durduruldu"
                 )
                 break
+
+        if required_close is not None and ticker == required_close[0]:
+            try:
+                result = _dated_required_close(*required_close)
+                if not result.empty:
+                    extras.append(result)
+                    continue
+            except Exception as exc:
+                if _is_rate_limit(exc):
+                    yahoo_rate_limited = True
+                    log.info("Yahoo tarihli istek hız sınırına ulaştı; yedek arama durduruldu")
+                    break
 
         try:
             result = _stooq(ticker)

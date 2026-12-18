@@ -171,10 +171,11 @@ def test_benchmark_with_only_old_yahoo_data_gets_exact_session_fallback(monkeypa
     monkeypatch.setattr(prices, "_MAX_FALLBACK_SYMBOLS", 1)
     monkeypatch.setattr(prices, "_yfinance", lambda *a: stale.copy())
     monkeypatch.setattr(fallbacks, "yahoo_chart", lambda t, *a: calls.append(("chart", t)) or stale)
+    monkeypatch.setattr(prices, "_dated_required_close", lambda t, _: calls.append(("dated", t)) or _close_rows())
     monkeypatch.setattr(prices, "_stooq",
                         lambda t: calls.append(("stooq", t)) or _close_rows((t, session, 703.5)))
     fetched = prices.fetch(["SPY", "AAA"], period="10d", required_close=("SPY", session))
-    assert calls == [("chart", "SPY"), ("stooq", "SPY")]
+    assert calls == [("chart", "SPY"), ("dated", "SPY"), ("stooq", "SPY")]
     assert run.close_price_receipt(fetched, date.fromisoformat(session))["ok"]
     assert fetched.loc[fetched.date == session, "close"].tolist() == [703.5]
 
@@ -206,3 +207,42 @@ def test_stale_benchmark_429_does_not_expand_fallback_traffic(monkeypatch):
     fetched = prices.fetch(["SPY", "AAA"], period="5d", required_close=("SPY", day))
     assert calls == [("chart", "SPY")]
     assert not run.close_price_receipt(fetched, date.fromisoformat(day))["ok"]
+
+
+def test_main_radar_uses_dated_benchmark_after_rolling_chart_misses(monkeypatch):
+    from radar import yahoo_dated
+    from radar.sources import fallbacks, prices
+    day = "2026-12-17"
+    older = pd.DataFrame({"date":["2026-12-16"], "ticker":["SPY"], "close":[674.]})
+    monkeypatch.setattr(prices, "_yfinance", lambda *_: older.copy())
+    monkeypatch.setattr(fallbacks, "yahoo_chart", lambda *_: older.copy())
+    calls = []
+    def dated(t, d):
+        calls.append((t, d))
+        return pd.DataFrame({"Close":[674., 676.]}, index=pd.to_datetime(["2026-12-16", day]))
+    monkeypatch.setattr(yahoo_dated, "fetch", dated)
+    monkeypatch.setattr(prices, "_stooq", lambda *_: (_ for _ in ()).throw(AssertionError("not needed")))
+    frame = prices.fetch(["SPY"], "5d", required_close=("SPY", day))
+    assert calls == [("SPY", pd.Timestamp(day))]
+    assert frame["date"].tolist() == ["2026-12-16", day]
+    assert frame["close"].tolist() == [674., 676.]
+
+
+def test_main_radar_dated_benchmark_respects_rate_limit_and_ambiguity(monkeypatch):
+    from radar import yahoo_dated
+    from radar.sources import fallbacks, prices
+    day = "2026-12-17"
+    empty = pd.DataFrame(columns=["date","ticker","close"])
+    monkeypatch.setattr(prices, "_yfinance", lambda *_: empty.copy())
+    monkeypatch.setattr(fallbacks, "yahoo_chart", lambda *_: empty.copy())
+    monkeypatch.setattr(prices, "_stooq", lambda *_: empty.copy())
+    duplicate = pd.DataFrame({"Close":[674., 676.]}, index=pd.to_datetime([day, day]))
+    monkeypatch.setattr(yahoo_dated, "fetch", lambda *_: duplicate.copy())
+    assert prices.fetch(["SPY"], "5d", required_close=("SPY", day)).empty
+    def rate_limited(*_):
+        raise RuntimeError("HTTP 429")
+    monkeypatch.setattr(yahoo_dated, "fetch", rate_limited)
+    fallback_calls = []
+    monkeypatch.setattr(prices, "_stooq", lambda t: fallback_calls.append(t))
+    assert prices.fetch(["SPY","ABC"], "5d", required_close=("SPY", day)).empty
+    assert not fallback_calls
