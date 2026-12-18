@@ -1,0 +1,13 @@
+{
+  "kind": "MISSING_RECEIPT_WAKE",
+  "observed_at": "2026-12-18T00:09:40Z",
+  "expected_session": "2026-12-17",
+  "last_verified_session": "2026-12-16",
+  "producer_status": {
+    "radar": "CLOSE_RECEIPT_MISSING",
+    "h083": "FORWARD_RECEIPT_MISSING",
+    "latest_radar_run": 50161703844,
+    "latest_h083_recovery_run": 50162380828
+  },
+  "reason": "Same-day NYSE session closed; pinned main Radar and H083 receipts still record Dec 16. No active recovery producer."
+}
