@@ -1,0 +1,3746 @@
+{
+  "ok": true,
+  "watch_only": true,
+  "validated_alpha": false,
+  "feature_asof": "2026-12-18",
+  "generated_at_utc": "2026-12-19T02:35:39.555323+00:00",
+  "eligible_tickers": 39,
+  "priced_tickers": 39,
+  "liquid_tickers": 24,
+  "excluded_tickers": 15,
+  "candidates": 2,
+  "exclusion_reasons": {
+    "NOT_LIQUID_5M": 15
+  },
+  "exclusion_detail_reasons": {
+    "DOLLAR_VOLUME_20D_BELOW_5M": 15
+  },
+  "data_coverage_pct": 1.0,
+  "data_coverage_ok": true,
+  "decision": "WATCH_ONLY_NO_TRADE",
+  "by_rule": {
+    "monthly_low_beta": 2,
+    "monthly_vol_squeeze": 0
+  },
+  "source_first_seen_forward_only": 39,
+  "logic_source": "H083 monthly_low_beta and monthly_vol_squeeze",
+  "risk_note": "Historically profitable samples did not establish statistically significant SPY-relative alpha",
+  "price_download": {
+    "requested": 40,
+    "loaded": 40,
+    "missing": 0,
+    "fallback_attempted": 0,
+    "fallback_recovered": 0,
+    "single_recheck_attempted": 0,
+    "dated_recheck_attempted": [],
+    "dated_recheck_recovered": [],
+    "alternate_single_attempted": [],
+    "alternate_single_recovered": [],
+    "alternate_single_rejected": {},
+    "single_recheck_recovered": 0,
+    "single_recheck_rejected": {},
+    "independent_provider": "DISABLED_NO_API_KEY",
+    "independent_attempted": 0,
+    "independent_attempted_symbols": [],
+    "independent_previously_attempted_symbols": [],
+    "independent_recovered": 0,
+    "independent_recovered_symbols": [],
+    "total_recovered": 0,
+    "required_asof": "2026-12-18",
+    "recovery_round": 21,
+    "independent_rejected": {},
+    "independent_budget": 12,
+    "independent_unreached_due_to_budget": 0,
+    "independent_rate_limited": false,
+    "independent_deferred_due_to_rate_limit": [],
+    "unreached_due_to_budget": 0,
+    "recovery_rotation": 0,
+    "exact_gap_priority_targets": [],
+    "exact_gap_priority_selected": [],
+    "partial_series_detected": 0,
+    "partial_series_recovered": 0,
+    "partial_series_reasons": {},
+    "secondary_rejected": {},
+    "fallback_budget": 24,
+    "providers": {
+      "SPY": "YAHOO_ADJUSTED",
+      "TTMI": "YAHOO_ADJUSTED",
+      "COHR": "YAHOO_ADJUSTED",
+      "FABC": "YAHOO_ADJUSTED",
+      "SKYE": "YAHOO_ADJUSTED",
+      "SXI": "YAHOO_ADJUSTED",
+      "TEAM": "YAHOO_ADJUSTED",
+      "ASIC": "YAHOO_ADJUSTED",
+      "BOC": "YAHOO_ADJUSTED",
+      "TPR": "YAHOO_ADJUSTED",
+      "FCCO": "YAHOO_ADJUSTED",
+      "KMT": "YAHOO_ADJUSTED",
+      "SPRB": "YAHOO_ADJUSTED",
+      "STI": "YAHOO_ADJUSTED",
+      "UTMD": "YAHOO_ADJUSTED",
+      "ATEX": "YAHOO_ADJUSTED",
+      "JBI": "YAHOO_ADJUSTED",
+      "JOBY": "YAHOO_ADJUSTED",
+      "MAZE": "YAHOO_ADJUSTED",
+      "SLAB": "YAHOO_ADJUSTED",
+      "SMR": "YAHOO_ADJUSTED",
+      "AMPY": "YAHOO_ADJUSTED",
+      "CATX": "YAHOO_ADJUSTED",
+      "CNDT": "YAHOO_ADJUSTED",
+      "CRC": "YAHOO_ADJUSTED",
+      "FF": "YAHOO_ADJUSTED",
+      "JAZZ": "YAHOO_ADJUSTED",
+      "MVST": "YAHOO_ADJUSTED",
+      "OPAL": "YAHOO_ADJUSTED",
+      "PLUG": "YAHOO_ADJUSTED",
+      "VERA": "YAHOO_ADJUSTED",
+      "ALTO": "YAHOO_ADJUSTED",
+      "AMR": "YAHOO_ADJUSTED",
+      "ASIX": "YAHOO_ADJUSTED",
+      "ASPN": "YAHOO_ADJUSTED",
+      "CLMT": "YAHOO_ADJUSTED",
+      "HE": "YAHOO_ADJUSTED",
+      "HMN": "YAHOO_ADJUSTED",
+      "MBIN": "YAHOO_ADJUSTED",
+      "MP": "YAHOO_ADJUSTED"
+    },
+    "errors": [],
+    "note": "Yahoo is not independent; Twelve Data is independent but remains unverified for forward fills; whole-series replacements only, no bar stitching or synthetic sessions.",
+    "primary_attempted": 40,
+    "primary_circuit_open": false,
+    "primary_unattempted": 0
+  },
+  "core_eligible_tickers": 161,
+  "total_limit": 200,
+  "schema": "H083_EXPANSION_V1",
+  "scope": "ISOLATED_PROSPECTIVE_WATCH_ONLY",
+  "source_commit_sha": "fb0e6b137b0bd49610877874bd4d066c56fb5b24",
+  "paper_approved": false,
+  "discovered_tickers": 658,
+  "pending_capacity": 533,
+  "pending_prior_history": 86,
+  "prior_history_probe": {
+    "attempted": 0,
+    "recovered": 0,
+    "errors": []
+  },
+  "initial_target_total": 300,
+  "maximum_target_total": 500,
+  "total_screened_tickers": 200,
+  "core_coverage_not_modified": true,
+  "retained_members": [
+    "TTMI",
+    "COHR",
+    "FABC",
+    "SKYE",
+    "SXI",
+    "TEAM",
+    "ASIC",
+    "BOC",
+    "TPR",
+    "FCCO",
+    "KMT",
+    "SPRB",
+    "STI",
+    "UTMD",
+    "ATEX",
+    "JBI",
+    "JOBY",
+    "MAZE",
+    "SLAB",
+    "SMR",
+    "AMPY",
+    "CATX",
+    "CNDT",
+    "CRC",
+    "FF",
+    "JAZZ",
+    "MVST",
+    "OPAL",
+    "PLUG",
+    "VERA",
+    "ALTO",
+    "AMR",
+    "ASIX",
+    "ASPN",
+    "CLMT",
+    "HE",
+    "HMN",
+    "MBIN",
+    "MP"
+  ],
+  "recovery_round": 22,
+  "evidence_kinds": {
+    "SEC_DISCLOSURE_LEAD_NOT_AWARD": 39
+  },
+  "limitation": "SEC mentions are disclosure leads, not awards. Current listings are not historical membership.",
+  "coverage_registry": {
+    "ARTV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "FTCI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "HCAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "KR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-16",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "WLTH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "AI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "COO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "IBAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "LAB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "LOVE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "LVWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "NAVN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "NGVC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "RH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "RNAQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "SFIX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "UEC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "URBN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "ASYS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "BBTX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CPB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "MOD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "NTH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "NUS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "ORN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "ASO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "CAL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "NVA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "PATH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "SUNE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "UROY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "YEXT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "BKV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "LEU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "SGU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "DOCU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "FISN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "GWRE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "PVH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "REX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "S": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "SNOW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "VEEV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY",
+      "last_attempt": "2026-12-11"
+    },
+    "CHPT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "CXM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "NRGV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "PHR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "ARE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "BLBD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "BOX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "BSIN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "LYCA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "RBRK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "HNRG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "J": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "MDB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "MRVL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "MTZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "AEON": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "ASH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "NNE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "QSPC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CASH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-11"
+    },
+    "XFLH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "BJ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "LOW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "SPH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "AMTM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "ARMK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "GAP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "ROAD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "CTY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "FLNC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "GLPI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "BILL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "CLIR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "GEOS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "MOG-A": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "NFG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "AIFA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "APD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "IAM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "INTU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "NJR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "NTIC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "UGI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "ACM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "ENTA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "FACT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "FUBO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "SONO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "TACO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "TVA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "DIS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ENR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "IPXG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-11",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "POWL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "SANM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "TOMZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ACAA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ALXO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "AMOD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "APMD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "AQMS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ATNM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "BID": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CUE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "DGAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "DSAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "FGII": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "FOXX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "GSRF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "INFQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "JAGX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "KYNB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "LAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "LNZA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "LONA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "LPCV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "LXEO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "MESH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "MNTK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "MRNA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "NMRA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ONEN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ORIC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "PDSB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "POWW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "QBTS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "RMIX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "RPID": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "SMID": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "SMXT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "STEM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "TCRT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "WENN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "AARD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ALOY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "BCSS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "BLRK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "EXOZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "FBIO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "FTW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "GCGR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "GEMI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "HACQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "HAWK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "HOWL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "HYAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "IACO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "IPHX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "JBIO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "KTWO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "LEGO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "LSTA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "MRCO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "MTAL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "NANO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "NOEM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "OACC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "QADR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "TRXB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "TVC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "VTGN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "XMAX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "YYAI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ACXP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ADRX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ALMS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "ARWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "BLSM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "BWEN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "CADL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "CBIO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "CV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "ELDN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "ENS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "EQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "EROK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ETRA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "EU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "FDMT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "FRMI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "GENB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "GHXI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "GPAT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "GROW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "JCI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "KARD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "KYTX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "LPBB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "MGTX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "MTSI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "NPB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "NPWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "OBX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "PEW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "PLRX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "RMTI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "RNA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "SBUX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "SCTX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "SES": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "SGP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "SHIM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "SLND": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "SPRO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "STDN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "STRO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "TE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "TGEN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "TZOO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "UAMY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "VANI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "VIVS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "WLCO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "WWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "XE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "YETI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "FRVO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "QNT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "HTLD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "EOSE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "SOC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "SYY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-17",
+      "status": "WAITING_CAPACITY"
+    },
+    "WWD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "WOLF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "OPTT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "MOBX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "NTWO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "FULC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "HLIT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "TTMI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "COHR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "FABC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "SKYE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "SXI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "TEAM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "VOYG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ASIC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "BOC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "TPR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "FCCO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "KMT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "OSPR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "SPRB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "STI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "UTMD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "ATEX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "JBI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "JOBY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "MAZE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "SLAB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "SMR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "VGAS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "AMPY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "CATX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "CNDT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "CRC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "DV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-11",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "FF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "GENC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "JAZZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "MVST": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "OPAL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "PLUG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "VERA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "VST": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ALTO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "AMR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "ASIX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "ASPN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "CLMT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "HE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "HMN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "MBIN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "MP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "PRICE_OBSERVED",
+      "last_attempt": "2026-12-18"
+    },
+    "TTWO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ULBI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "YELP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AAOI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ALEC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AMTX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CENX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CNR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DNOW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EVGO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FSBC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GEVO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GPRE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GRDN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HSTM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KLAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LTBR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MCHP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RGTI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SRZN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TRGP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TSCO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "USFD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ACAD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ARRY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CDRE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CHH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CMC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CRUS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CWEN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HCC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IEP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IMA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IMRX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LEGH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "METC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MTRN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ROCK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RUN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SEDG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SLDP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SRPT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "URGN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FLYW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KNF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LNTH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LOB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MPC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TYGO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WEC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WMK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WTTR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "AVA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CRGY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DSGN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FBK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KROS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NXT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "STOK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VTS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ABG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LNT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "MTD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OLN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ROP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TXNM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AOS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BCYC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DTM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EXE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FLGT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HOOD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LXU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NPKI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NWPX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OHI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RIVN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SLDE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TRN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UNIT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BTU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CTAS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EXP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MTG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NOV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PCSA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SFM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SHEN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UAN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "V": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ENPH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OSK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PESI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MMLP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RACC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "COFS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GTEN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MTDR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NEUP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "QS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SAFT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ACI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CCS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CCZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "LODE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "APXT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CSX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IMSR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FFAI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KITT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SMPL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EXYN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "MIAC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "LNN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MSM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PLMK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TALO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-16",
+      "status": "WAITING_CAPACITY"
+    },
+    "DRI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-18"
+    },
+    "WS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ATO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DUOT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CMTL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HASI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HONA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "NIXX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "USGO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KEYY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ABM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "OESX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VLGEA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TMQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AZZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SOTK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AMSC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "F": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KTB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ASPI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BRC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CVV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NEOV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PARR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TRT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ALMU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WHWK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BBOT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DEC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AWI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TUSK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CHMG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ILPT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CLYM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VIR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CORZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EXC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HBB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SLQT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BWXT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GNL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RGR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EMN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GNE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BNAI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CVI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OPFI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CDNA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GLIBA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SOWG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ESE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SONM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ACGC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CRBD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EQH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SIDU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AIRJ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BCHT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NTHI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OMER": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PPTA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "REKR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SCWO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LGN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IPWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "JAGU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PULM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PIII": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PRTS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CNM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IDR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SMTC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SEI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "YSS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CBL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PLBC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MRKR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MSAI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ADCT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CTOS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "INR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LPCN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "URG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EGBN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ONDS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RBB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AROW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IBCP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AMBQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ATLX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SCYX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CPSH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DAR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EVOX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "YORW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ACHR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AES": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-11",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "FVAV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GPK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GYRE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NEXT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CWT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DRS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MPWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PACS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RDW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UBSI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AIRG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ALTG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CSTL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MKL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ORA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PNTG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SND": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VISN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ASTE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FBNC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GRBK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MLI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MWA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OFG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TTI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UTHR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VLO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "DHR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DMLP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "INVX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KNSA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MKSI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ODFL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PRIM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VMI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "BDN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KTOS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AACO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ALL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ATI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FORM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ICHR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MDU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PPL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PSX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-11",
+      "status": "WAITING_CAPACITY"
+    },
+    "SNDR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TDY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AIZ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BALL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CRK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ETR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HUM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IDA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KNX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MIR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MLM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MSEX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NEM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OGS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SOLS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VMC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AWK": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CDE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CRH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EIX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "EQT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GNRC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LILA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NPO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OGE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OPLN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OTTR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OXY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PCAR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "QUAD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WES": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "WNC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CNC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CNVS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ES": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FLR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KRG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LII": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NVT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PDM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "POR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UNM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "WAY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NEE": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OPTU": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VSH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "WCC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AEP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CHD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "COIN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MGY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NSIT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PBF": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PCG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PFH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SEB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "AMCX": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ENTG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PSN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CMS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CVS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GILD": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "INCY": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MAS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MOH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "RIG": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "VAL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-11",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "ITT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UTL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "UNP": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "HII": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "LION": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SIRI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SWKS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "XPO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GEHC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PHM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SITM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DOW": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "KRAQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "LBRT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SPWR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SAAQ": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "WDC": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "GEV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "NUAI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "CING": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "ELV": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "MTH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "PTOR": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "UNH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "TPET": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OIM": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CMCO": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FSS": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "BKKT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "IDYA": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "OPCH": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "SORN": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CACI": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "DJT": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY"
+    },
+    "FCEL": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "PLAB": {
+      "first_seen": "2026-12-12T07:17:27.886434+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "RYTM": {
+      "first_seen": "2026-12-15T22:17:47.543079+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "TRMB": {
+      "first_seen": "2026-12-15T22:17:47.543079+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "DRDB": {
+      "first_seen": "2026-12-15T22:17:47.543079+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "EMBC": {
+      "first_seen": "2026-12-15T22:17:47.543079+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "RAC": {
+      "first_seen": "2026-12-15T22:17:47.543079+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-15"
+    },
+    "APP": {
+      "first_seen": "2026-12-17T01:59:23.654567+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "AVGO": {
+      "first_seen": "2026-12-17T01:59:23.654567+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-16"
+    },
+    "CRTO": {
+      "first_seen": "2026-12-17T01:59:23.654567+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "CSAI": {
+      "first_seen": "2026-12-17T01:59:23.654567+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "HRMY": {
+      "first_seen": "2026-12-17T01:59:23.654567+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "AVRX": {
+      "first_seen": "2026-12-18T00:48:39.828663+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "KEYS": {
+      "first_seen": "2026-12-18T00:48:39.828663+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "NMTC": {
+      "first_seen": "2026-12-18T00:48:39.828663+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "SNPS": {
+      "first_seen": "2026-12-18T00:48:39.828663+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_CAPACITY",
+      "last_attempt": "2026-12-17"
+    },
+    "DBCA": {
+      "first_seen": "2026-12-19T01:41:39.735140+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    },
+    "OTLK": {
+      "first_seen": "2026-12-19T01:41:39.735140+00:00",
+      "last_discovered": "2026-12-18",
+      "status": "WAITING_PRIOR_HISTORY"
+    }
+  },
+  "coverage_registered": 666,
+  "coverage_never_attempted": 433,
+  "healthy_sessions": 1,
+  "next_total_limit": 200
+}
