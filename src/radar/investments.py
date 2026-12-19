@@ -101,6 +101,7 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
         scan = corp_invest.scan(since)
         df = _without_issuer_overlap(scan.rows, old, issuer_rows=False)
         issuer_summary = None
+        micron_discovery = None
         if not scan.complete:
             from .sources import issuer_capex
             try:
@@ -118,6 +119,14 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
                     log.warning("Issuer fallback unavailable: HTTP %s", exc.response.status_code)
                 else:
                     log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
+            from .sources import micron_capex
+            try:
+                micron_discovery = micron_capex.scan(since, float(cfg()["min_usd"]))
+            except Exception as exc:
+                # The discovery-only path cannot affect existing investment receipts.
+                log.warning("Micron discovery unavailable: %s", type(exc).__name__)
+                micron_discovery = {"queried": True, "scope": "MU", "discovery_only": True,
+                                    "receipts": [], "error": type(exc).__name__}
         _store_events(df)
         new = df[~df["event_id"].astype(str).isin(old_ids)] if not df.empty else df
         # Relationship evidence is separate from historical investment-alpha evidence.
@@ -141,6 +150,7 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
             if not scan.complete:
                 status["corp_invest"]["error"] = scan.reason
                 status["corp_invest"]["issuer_fallback"] = issuer_summary
+                status["corp_invest"]["micron_discovery"] = micron_discovery
         if not scan.complete:
             log.warning("corp_invest taraması eksik: %s (%d/%d sorgu başarılı)",
                         scan.reason, scan.queries_ok, scan.planned)
