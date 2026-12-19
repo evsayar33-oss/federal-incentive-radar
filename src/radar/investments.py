@@ -17,6 +17,7 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+import requests
 
 from . import evidence as E
 from . import store
@@ -112,8 +113,12 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
                     df = pd.concat([df, issuer_rows], ignore_index=True)
             except Exception as exc:
                 # A fallback outage must not discard the primary rows already collected.
-                log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
                 issuer_summary = {"queried": True, "error": type(exc).__name__}
+                if isinstance(exc, requests.HTTPError) and exc.response is not None:
+                    issuer_summary["http_status"] = exc.response.status_code
+                    log.warning("Issuer fallback unavailable: HTTP %s", exc.response.status_code)
+                else:
+                    log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
             from .sources import micron_capex
             try:
                 micron_discovery = micron_capex.scan(since, float(cfg()["min_usd"]))

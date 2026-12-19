@@ -69,6 +69,7 @@ def fetch(since: date) -> pd.DataFrame:
     cfg = sources()["gdelt"]
     rows: list[dict] = []
     gdelt_ok = True
+    gnews_ok = True
     for q in cfg["queries"]:
         if gdelt_ok:
             try:
@@ -83,8 +84,14 @@ def fetch(since: date) -> pd.DataFrame:
             except Exception as exc:
                 log.info("GDELT hatası (Google News RSS yedeği kullanılacak): %s", exc)
                 gdelt_ok = False
+        if not gnews_ok:
+            continue
         try:
             rows.extend(_gnews(q))
+        except requests.HTTPError as exc:
+            code = exc.response.status_code if exc.response is not None else None
+            gnews_ok = code not in (403, 429)
+            log.warning("Google News RSS hatası: %s", str(exc)[:200])
         except Exception as exc:
             log.warning("Google News RSS hatası: %s", str(exc)[:200])
     return schema.frame(rows)
