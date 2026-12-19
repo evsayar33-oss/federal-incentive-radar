@@ -1,0 +1,46 @@
+name: Corporate investment source canary (read only)
+on:
+  push:
+    branches: [probe/corporate-investment-source-20261219]
+permissions: {}
+jobs:
+  source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify independent discovery and official disclosure
+        run: |
+          python3 - <<'PY'
+          import html, json, re, urllib.error, urllib.parse, urllib.request
+          ua = "FederalIncentiveRadar research-bot@example.com"
+          index = "https://www.micron.com/about/press/news"
+          slug = "/about/press/news/micron-to-invest-25-billion-in-marcy-new-york-for-its-first-us-advanced-packaging-site-for-high-bandwidth-memory"
+          filing = "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm"
+          def get(label, url, limit=2_000_000):
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": ua})
+                  with urllib.request.urlopen(req, timeout=14) as response:
+                      data = response.read(limit + 1)
+                      valid = response.geturl() == url and len(data) <= limit
+                      print(json.dumps({"check": label, "status": response.status, "bounded_exact_url": valid, "bytes": len(data)}), flush=True)
+                      return data.decode("utf-8", "replace") if valid else ""
+              except urllib.error.HTTPError as error:
+                  print(json.dumps({"check": label, "status": error.code}), flush=True)
+              except (OSError, ValueError) as error:
+                  print(json.dumps({"check": label, "error": type(error).__name__}), flush=True)
+              return ""
+          def plain(body):
+              return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", body)).split())
+          home = get("micron_newsroom", index)
+          discovered = bool(re.search(r'href="' + re.escape(slug) + r'"', home))
+          release = plain(get("micron_release", urllib.parse.urljoin(index, slug))) if discovered else ""
+          issuer_ok = bool(re.search(r'Micron Technology, Inc\.\s*\(Nasdaq:\s*MU\) today announced plans to invest \$25 billion in Marcy, New York', release, re.I))
+          original_day_ok = "Dec. 17, 2026" in release
+          sec = plain(get("micron_sec_10q", filing))
+          sec_ok = bool(re.search(r'plans to invest \$25 billion in an advanced packaging manufacturing facility in Marcy', sec, re.I))
+          print(json.dumps({"discovered": discovered, "issuer_matches_amount_and_ticker": issuer_ok,
+                            "release_day_matches": original_day_ok, "sec_corroborates": sec_ok,
+                            "historical_control_only": True, "production_writes": False}), flush=True)
+          if not (discovered and issuer_ok and original_day_ok):
+              raise SystemExit(1)
+          PY
