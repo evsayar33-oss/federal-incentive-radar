@@ -17,6 +17,7 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+import requests
 
 from . import evidence as E
 from . import store
@@ -111,8 +112,12 @@ def collect(since: date, status: dict | None = None) -> pd.DataFrame:
                     df = pd.concat([df, issuer_rows], ignore_index=True)
             except Exception as exc:
                 # A fallback outage must not discard the primary rows already collected.
-                log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
                 issuer_summary = {"queried": True, "error": type(exc).__name__}
+                if isinstance(exc, requests.HTTPError) and exc.response is not None:
+                    issuer_summary["http_status"] = exc.response.status_code
+                    log.warning("Issuer fallback unavailable: HTTP %s", exc.response.status_code)
+                else:
+                    log.warning("Issuer fallback unavailable: %s", type(exc).__name__)
         _store_events(df)
         new = df[~df["event_id"].astype(str).isin(old_ids)] if not df.empty else df
         # Relationship evidence is separate from historical investment-alpha evidence.

@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import random
 import time
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
 
 import requests
@@ -42,6 +43,20 @@ BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 
 _last_call: dict[str, float] = {}
 _session = requests.Session()
+# The GDELT fallback and investment collector share this host in one run.
+# Do not issue another request to a rate-limited provider from the next collector.
+_GOOGLE_NEWS = "news.google.com"
+_news_cooldown: tuple[float, requests.Response] | None = None
+
+
+def _news_pause(response: requests.Response) -> float:
+    value = response.headers.get("Retry-After", "").strip()
+    try:
+        seconds = float(int(value)) if value.isascii() and value.isdigit() else (
+            parsedate_to_datetime(value).timestamp() - time.time())
+    except (TypeError, ValueError, OverflowError, OSError):
+        seconds = 0.0
+    return max(300.0, seconds)
 
 
 def research_user_agent() -> str:
@@ -51,7 +66,13 @@ def research_user_agent() -> str:
 
 def request(method: str, url: str, *, params=None, json=None, headers=None,
             timeout: int = 45, retries: int = 4, browser: bool = False) -> requests.Response:
+    global _news_cooldown
     host = urlparse(url).netloc
+    if host == _GOOGLE_NEWS and _news_cooldown is not None:
+        until, previous = _news_cooldown
+        if time.monotonic() < until:
+            previous.raise_for_status()
+        _news_cooldown = None
     timeout = max(timeout, _host_timeout(host))
     h = {"User-Agent": BROWSER_UA if browser else research_user_agent(),
          "Accept-Encoding": "gzip, deflate"}
@@ -70,6 +91,9 @@ def request(method: str, url: str, *, params=None, json=None, headers=None,
             last_exc, resp = exc, None
         if resp is not None and resp.status_code < 400:
             return resp
+        if host == _GOOGLE_NEWS and resp is not None and resp.status_code == 429:
+            _news_cooldown = (time.monotonic() + _news_pause(resp), resp)
+            resp.raise_for_status()
         if resp is not None and resp.status_code not in (429, 500, 502, 503, 504):
             resp.raise_for_status()
         retry_after = resp.headers.get("Retry-After") if resp is not None else None
