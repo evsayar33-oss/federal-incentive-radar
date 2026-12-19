@@ -43,4 +43,23 @@ jobs:
                             "historical_control_only": True, "production_writes": False}), flush=True)
           if not (discovered and issuer_ok and original_day_ok):
               raise SystemExit(1)
+          from concurrent.futures import ThreadPoolExecutor
+          official = {
+              "oneida_index": "https://oneidacountyny.gov/news/",
+              "ny_esd_index": "https://esd.ny.gov/esd-media-center",
+              "georgia_index": "https://georgia.org/press-releases",
+              "georgia_audi_first": "https://georgia.org/press-releases/audi-ag-selects-georgia-invest-4-billion-first-us-manufacturing-facility",
+              "georgia_audi_followup": "https://georgia.org/press-releases/2026/board-approves-4-billion-investment-audi",
+          }
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              checked = dict(zip(official, pool.map(lambda key: plain(get(key, official[key])), official)))
+          print(json.dumps({
+              "oneida_discovers_micron": bool(re.search(r"Historic \$25 Billion Micron Investment", checked["oneida_index"], re.I)),
+              "ny_esd_discovers_micron": bool(re.search(r"\$25 Billion Semiconductor Advanced Packaging Facility", checked["ny_esd_index"], re.I)),
+              "georgia_index_first": "Audi AG Selects Georgia to Invest" in checked["georgia_index"],
+              "georgia_index_followup": "Board Approves $4 Billion Investment by Audi" in checked["georgia_index"],
+              "georgia_first_date_and_size": all(s in checked["georgia_audi_first"] for s in ("October 24, 2026", "$4 billion")),
+              "georgia_followup_date_and_size": all(s in checked["georgia_audi_followup"] for s in ("December 16, 2026", "$4 billion")),
+              "historical_control_only": True, "production_writes": False,
+          }), flush=True)
           PY
