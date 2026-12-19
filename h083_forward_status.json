@@ -1,0 +1,9 @@
+{
+  "failure_reason": "UNVERIFIED_SECONDARY_FILL_SOURCE",
+  "ok": false,
+  "information_only": true,
+  "broker_ordering": false,
+  "last_attempt_utc": "2026-12-19T01:23:20.737680+00:00",
+  "error_type": "RuntimeError",
+  "error": "İleri izleme veri/akış hatası; yeni karar yok."
+}
